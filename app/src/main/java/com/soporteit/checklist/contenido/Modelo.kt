@@ -20,7 +20,7 @@ data class Manual(
     val id: String,
     val titulo: String,
     val descripcion: String = "",
-    /** Nombre del icono a mostrar: "terminal", "speed"… (ver ui/componentes/IconosManual.kt). */
+    /** Nombre del icono a mostrar: "terminal", "speed"… (ver iconoManual() en ui/componentes/Comunes.kt). */
     val icono: String? = null,
     /** Texto libre, p. ej. "~15 min". */
     val duracionEstimada: String? = null,

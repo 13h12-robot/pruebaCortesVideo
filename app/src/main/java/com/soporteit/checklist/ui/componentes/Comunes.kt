@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,26 +39,47 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.soporteit.checklist.R
 import com.soporteit.checklist.dominio.EstadoIncidencia
 import com.soporteit.checklist.dominio.EstadoPaso
+import com.soporteit.checklist.dominio.FormatoDuracion
 import com.soporteit.checklist.dominio.ResultadoPaso
 import com.soporteit.checklist.ui.tema.EstiloEtiqueta
+import com.soporteit.checklist.ui.tema.LocalAcento
 
-/** Etiqueta pequeña en mayúsculas ("MANUAL ACTIVO"). */
+/**
+ * Etiqueta pequeña en mayúsculas ("MANUAL ACTIVO").
+ * @param encabezado true si titula una sección (TalkBack permite saltar entre encabezados).
+ */
 @Composable
-fun Etiqueta(texto: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
+fun Etiqueta(
+    texto: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    encabezado: Boolean = false,
+) {
     Text(
         text = texto.uppercase(),
         style = EstiloEtiqueta,
         color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
+        modifier = if (encabezado) modifier.semantics { heading() } else modifier,
     )
+}
+
+/** Formatos de duración leídos de strings.xml. */
+@Composable
+fun formatoDuracion(): FormatoDuracion {
+    val segundos = stringResource(R.string.duracion_segundos)
+    val minutos = stringResource(R.string.duracion_minutos)
+    val horas = stringResource(R.string.duracion_horas)
+    return remember(segundos, minutos, horas) { FormatoDuracion(segundos, minutos, horas) }
 }
 
 /** Título de la barra superior con la marca encima, como en el diseño. */
@@ -97,7 +119,7 @@ fun coloresEstadoPaso(estado: EstadoPaso): ColoresChip {
         EstadoPaso.SALTADO -> ColoresChip(c.surfaceVariant, c.onSurfaceVariant)
         EstadoPaso.DECIDIDO -> ColoresChip(c.secondary.copy(alpha = 0.15f), c.secondary)
         EstadoPaso.ACTUAL -> ColoresChip(c.primary.copy(alpha = 0.15f), c.primary)
-        EstadoPaso.PENDIENTE -> ColoresChip(c.surfaceContainerHighest, c.outline)
+        EstadoPaso.PENDIENTE -> ColoresChip(c.surfaceContainerHighest, c.onSurfaceVariant)
     }
 }
 
@@ -172,7 +194,7 @@ fun BarraProgreso(etiqueta: String, valor: String, fraccion: Float, modifier: Mo
         LinearProgressIndicator(
             progress = { fraccion },
             modifier = Modifier.fillMaxWidth().height(8.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
+            color = LocalAcento.current,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             strokeCap = StrokeCap.Round,
             gapSize = 0.dp,

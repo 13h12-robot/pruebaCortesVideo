@@ -28,11 +28,17 @@ fun AppNavHost(contenedor: ContenedorApp, navController: NavHostController = rem
 
     val onPestana: (Pestana) -> Unit = { pestana ->
         when (pestana) {
-            Pestana.INICIO -> navController.popBackStack(RutaInicio, inclusive = false)
+            // Al cambiar de pestaña se guarda el estado de la anterior (filtros del historial, etc.).
+            Pestana.INICIO -> navController.navigate(RutaInicio) {
+                popUpTo(RutaInicio) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
             Pestana.INCIDENCIA -> enCurso?.let { abrirIncidencia(it.id) }
             Pestana.HISTORIAL -> navController.navigate(RutaHistorial) {
-                popUpTo(RutaInicio)
+                popUpTo(RutaInicio) { saveState = true }
                 launchSingleTop = true
+                restoreState = true
             }
         }
     }
@@ -68,7 +74,8 @@ fun AppNavHost(contenedor: ContenedorApp, navController: NavHostController = rem
         composable<RutaIndice> { entrada ->
             val id = entrada.toRoute<RutaIndice>().id
             IndiceScreen(
-                onVolver = { navController.popBackStack() },
+                // Pop dirigido: aunque llegue dos veces, solo cierra el índice.
+                onVolver = { navController.popBackStack<RutaIndice>(inclusive = true) },
                 onIrAResumen = {
                     navController.navigate(RutaResumen(id)) {
                         popUpTo(RutaInicio)

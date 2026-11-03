@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -62,6 +64,7 @@ import com.soporteit.checklist.ui.componentes.Etiqueta
 import com.soporteit.checklist.ui.componentes.PantallaCargando
 import com.soporteit.checklist.ui.componentes.TituloConMarca
 import com.soporteit.checklist.ui.componentes.coloresEstadoIncidencia
+import com.soporteit.checklist.ui.componentes.formatoDuracion
 import com.soporteit.checklist.ui.componentes.iconoEstadoIncidencia
 import com.soporteit.checklist.ui.componentes.textoEstadoIncidencia
 import com.soporteit.checklist.ui.navegacion.BarraNavegacion
@@ -71,7 +74,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,7 +94,8 @@ fun HistorialScreen(
             return@Scaffold
         }
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(relleno),
+            // Con el teclado abierto (buscador) la lista se puede seguir desplazando hasta el final.
+            modifier = Modifier.fillMaxSize().padding(relleno).consumeWindowInsets(relleno).imePadding(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -100,6 +103,7 @@ fun HistorialScreen(
             item(key = "busqueda") {
                 Busqueda(
                     estado = estado,
+                    busqueda = viewModel.busqueda,
                     onBuscar = viewModel::buscar,
                     onEstado = viewModel::filtrarEstado,
                     onManual = viewModel::filtrarManual,
@@ -166,6 +170,7 @@ private fun Contador(icono: ImageVector, texto: String, valor: Int, color: Color
 @Composable
 private fun Busqueda(
     estado: HistorialUiState,
+    busqueda: String,
     onBuscar: (String) -> Unit,
     onEstado: (EstadoIncidencia?) -> Unit,
     onManual: (String?) -> Unit,
@@ -173,11 +178,11 @@ private fun Busqueda(
     val foco = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
-            value = estado.busqueda,
+            value = busqueda,
             onValueChange = onBuscar,
             placeholder = { Text(stringResource(R.string.historial_buscar)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            trailingIcon = if (estado.busqueda.isNotEmpty()) {
+            trailingIcon = if (busqueda.isNotEmpty()) {
                 {
                     IconButton(onClick = { onBuscar("") }) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_limpiar_busqueda))
@@ -233,14 +238,14 @@ private fun Busqueda(
 @Composable
 private fun SeparadorDia(dia: LocalDate) {
     val hoy = LocalDate.now()
-    val formato = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("es-ES"))
+    val fecha = DateTimeFormatter.ofPattern(stringResource(R.string.formato_dia)).format(dia)
     val texto = when (dia) {
-        hoy -> "${stringResource(R.string.historial_hoy)}, ${formato.format(dia)}"
-        hoy.minusDays(1) -> "${stringResource(R.string.historial_ayer)}, ${formato.format(dia)}"
-        else -> formato.format(dia)
+        hoy -> stringResource(R.string.historial_hoy, fecha)
+        hoy.minusDays(1) -> stringResource(R.string.historial_ayer, fecha)
+        else -> fecha
     }
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Etiqueta(texto, color = if (dia == hoy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Etiqueta(texto, encabezado = true, color = if (dia == hoy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         HorizontalDivider(Modifier.padding(start = 8.dp).weight(1f))
     }
 }
@@ -272,7 +277,7 @@ private fun TarjetaIncidencia(fila: FilaHistorial, onClick: () -> Unit) {
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ChipEstado(textoEstadoIncidencia(inc.estado), coloresEstadoIncidencia(inc.estado), iconoEstadoIncidencia(inc.estado))
                     Text(
-                        DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(inc.fin ?: inc.inicio).atZone(ZoneId.systemDefault())),
+                        DateTimeFormatter.ofPattern(stringResource(R.string.formato_hora)).format(Instant.ofEpochMilli(inc.fin ?: inc.inicio).atZone(ZoneId.systemDefault())),
                         style = MaterialTheme.typography.labelSmall,
                         color = c.onSurfaceVariant,
                     )
@@ -284,7 +289,7 @@ private fun TarjetaIncidencia(fila: FilaHistorial, onClick: () -> Unit) {
                         Text(inc.manualTitulo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Icon(Icons.Filled.Timer, null, Modifier.size(14.dp), tint = c.onSurfaceVariant)
                         Text(
-                            GeneradorResumen.formatearDuracion((inc.fin ?: inc.inicio) - inc.inicio),
+                            GeneradorResumen.formatearDuracion((inc.fin ?: inc.inicio) - inc.inicio, formatoDuracion()),
                             style = MaterialTheme.typography.labelSmall,
                             color = c.onSurfaceVariant,
                             modifier = Modifier.padding(start = 4.dp),

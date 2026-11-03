@@ -11,7 +11,8 @@ import com.soporteit.checklist.dominio.EstadoRecorrido
 import com.soporteit.checklist.dominio.MotorRecorrido
 import com.soporteit.checklist.dominio.RegistroPaso
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -43,9 +44,9 @@ class IncidenciaRepository(
     fun observarHistorial(): Flow<List<FilaHistorial>> = dao.observarHistorial()
 
     fun observarSesion(id: Long): Flow<Sesion?> =
-        combine(dao.observar(id), dao.observarRegistros(id)) { incidencia, registros ->
-            incidencia?.let { Sesion(it, recorrido(it, registros)) }
-        }
+        dao.observarConRegistros(id)
+            .map { fila -> fila?.let { Sesion(it.incidencia, recorrido(it.incidencia, it.registros)) } }
+            .distinctUntilChanged()
 
     /** Crea una incidencia nueva descartando cualquier otra que siguiera en curso. */
     suspend fun crear(manual: Manual, equipo: String, usuario: String): Long = mutex.withLock {
@@ -98,6 +99,7 @@ class IncidenciaRepository(
         require(estado != EstadoIncidencia.EN_CURSO)
         mutex.withLock {
             val incidencia = dao.obtener(id) ?: return@withLock
+            if (incidencia.estado != EstadoIncidencia.EN_CURSO) return@withLock
             dao.actualizar(
                 incidencia.copy(
                     estado = estado,

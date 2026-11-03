@@ -1,5 +1,9 @@
 package com.soporteit.checklist.ui.historial
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -9,10 +13,13 @@ import com.soporteit.checklist.datos.ManualRepository
 import com.soporteit.checklist.datos.db.FilaHistorial
 import com.soporteit.checklist.dominio.EstadoIncidencia
 import com.soporteit.checklist.ui.contenedor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Normalizer
@@ -32,26 +39,28 @@ data class HistorialUiState(
     val total: Int = 0,
     val resueltas: Int = 0,
     val escaladas: Int = 0,
-    val busqueda: String = "",
     val filtro: FiltroHistorial = FiltroHistorial(),
     val manuales: List<OpcionManual> = emptyList(),
     val grupos: List<GrupoDia> = emptyList(),
 ) {
-    val filtrando: Boolean get() = busqueda.isNotBlank() || filtro != FiltroHistorial()
 }
 
+@OptIn(FlowPreview::class)
 class HistorialViewModel(
     incidencias: IncidenciaRepository,
     private val manuales: ManualRepository,
 ) : ViewModel() {
 
-    private val busqueda = MutableStateFlow("")
+    /** Texto del buscador: estado de Compose para el TextField; la lista se filtra con un pequeño retardo. */
+    var busqueda by mutableStateOf("")
+        private set
+
     private val filtro = MutableStateFlow(FiltroHistorial())
     private val opcionesManual = MutableStateFlow<List<OpcionManual>>(emptyList())
 
     val estado: StateFlow<HistorialUiState> = combine(
         incidencias.observarHistorial(),
-        busqueda,
+        snapshotFlow { busqueda }.debounce(RETARDO_BUSQUEDA_MS),
         filtro,
         opcionesManual,
     ) { filas, texto, f, opciones ->
@@ -68,7 +77,6 @@ class HistorialViewModel(
             total = filas.size,
             resueltas = filas.count { it.incidencia.estado == EstadoIncidencia.RESUELTA },
             escaladas = filas.count { it.incidencia.estado == EstadoIncidencia.ESCALADA },
-            busqueda = texto,
             filtro = f,
             manuales = opciones,
             grupos = visibles
@@ -79,13 +87,18 @@ class HistorialViewModel(
 
     init {
         viewModelScope.launch {
-            opcionesManual.value = runCatching { manuales.contenido().manuales.map { OpcionManual(it.id, it.titulo) } }
-                .getOrDefault(emptyList())
+            opcionesManual.value = try {
+                manuales.contenido().manuales.map { OpcionManual(it.id, it.titulo) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList() // sin manuales legibles: se muestra el historial sin filtro por manual
+            }
         }
     }
 
     fun buscar(texto: String) {
-        busqueda.value = texto
+        busqueda = texto
     }
 
     fun filtrarEstado(estado: EstadoIncidencia?) {
@@ -97,15 +110,18 @@ class HistorialViewModel(
     }
 
     fun restaurar() {
-        busqueda.value = ""
+        busqueda = ""
         filtro.value = FiltroHistorial()
     }
 
     /** Búsqueda sin distinguir mayúsculas ni tildes ("gomez" encuentra "Gómez"). */
     private fun normalizar(texto: String): String =
-        Normalizer.normalize(texto.trim().lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+        Normalizer.normalize(texto.trim().lowercase(), Normalizer.Form.NFD).replace(MARCAS_DIACRITICAS, "")
 
     companion object {
+        private const val RETARDO_BUSQUEDA_MS = 150L
+        private val MARCAS_DIACRITICAS = Regex("\\p{M}+")
+
         val Fabrica = viewModelFactory {
             initializer {
                 val c = contenedor

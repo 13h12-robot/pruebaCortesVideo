@@ -57,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +68,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -94,7 +97,9 @@ import com.soporteit.checklist.ui.componentes.iconoEstadoPaso
 import com.soporteit.checklist.ui.componentes.textoEstadoIncidencia
 import com.soporteit.checklist.ui.componentes.textoEstadoPaso
 import com.soporteit.checklist.ui.tema.FuenteMono
+import com.soporteit.checklist.ui.componentes.formatoDuracion
 import java.time.Instant
+import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -107,18 +112,19 @@ fun ResumenScreen(
     viewModel: ResumenViewModel = viewModel(factory = ResumenViewModel.Fabrica),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val borrador by viewModel.borrador.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var dialogoBorrar by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
 
     val borrada by rememberUpdatedState(onBorrada)
+    val aPasos by rememberUpdatedState(onVolverAPasos)
     LaunchedEffect(viewModel) {
         viewModel.eventos.collect { evento ->
             when (evento) {
                 is EventoResumen.Cerrada -> snackbar.showSnackbar(contexto.getString(R.string.resumen_cerrada_ok, evento.codigo))
                 EventoResumen.Borrada -> borrada()
+                EventoResumen.VolverAPasos -> aPasos()
             }
         }
     }
@@ -171,9 +177,9 @@ fun ResumenScreen(
             )
             else -> Contenido(
                 estado = estado,
-                borrador = borrador,
+                borrador = viewModel.borrador,
                 onEditar = viewModel::editar,
-                onVolverAPasos = { viewModel.volverAPasos(onVolverAPasos) },
+                onVolverAPasos = viewModel::volverAPasos,
                 modifier = modificador,
             )
         }
@@ -207,6 +213,14 @@ private fun Contenido(
     modifier: Modifier,
 ) {
     val editable = estado.abierta && borrador != null
+    val formatoFecha = stringResource(R.string.formato_fecha_hora)
+    // Reloj para la duración de una incidencia abierta (se refresca cada 30 s).
+    val ahora by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(30_000)
+            value = System.currentTimeMillis()
+        }
+    }
     Column(
         modifier
             .imePadding()
@@ -222,13 +236,17 @@ private fun Contenido(
                     colores = coloresEstadoIncidencia(estado.estado),
                     icono = iconoEstadoIncidencia(estado.estado),
                 )
-                Text(stringResource(R.string.resumen_intervencion), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    stringResource(R.string.resumen_intervencion),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { heading() },
+                )
                 Text(estado.manualTitulo, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 Text(
                     if (estado.abierta) {
                         stringResource(R.string.resumen_en_curso_texto)
                     } else {
-                        stringResource(R.string.resumen_cerrada_texto, formatearFecha(estado.fin ?: estado.inicio))
+                        stringResource(R.string.resumen_cerrada_texto, formatearFecha(estado.fin ?: estado.inicio, formatoFecha))
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -245,7 +263,7 @@ private fun Contenido(
         // Datos de la incidencia
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Etiqueta(stringResource(R.string.resumen_datos))
+                Etiqueta(stringResource(R.string.resumen_datos), encabezado = true)
                 if (editable) {
                     OutlinedTextField(
                         value = borrador!!.equipo,
@@ -268,10 +286,10 @@ private fun Contenido(
                     DatoCelda(stringResource(R.string.etiqueta_usuario), estado.usuario.ifBlank { stringResource(R.string.sin_dato) }, Modifier.fillMaxWidth())
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DatoCelda(stringResource(R.string.etiqueta_fecha), formatearFecha(estado.inicio), Modifier.weight(1.4f))
+                    DatoCelda(stringResource(R.string.etiqueta_fecha), formatearFecha(estado.inicio, formatoFecha), Modifier.weight(1.4f))
                     DatoCelda(
                         stringResource(R.string.etiqueta_duracion),
-                        GeneradorResumen.formatearDuracion((estado.fin ?: System.currentTimeMillis()) - estado.inicio),
+                        GeneradorResumen.formatearDuracion((estado.fin ?: ahora) - estado.inicio, formatoDuracion()),
                         Modifier.weight(1f),
                         MaterialTheme.colorScheme.tertiary,
                     )
@@ -282,7 +300,7 @@ private fun Contenido(
 
         // Diagnóstico: recuento
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Etiqueta(stringResource(R.string.resumen_diagnostico), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Etiqueta(stringResource(R.string.resumen_diagnostico), color = MaterialTheme.colorScheme.onSurfaceVariant, encabezado = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val c = MaterialTheme.colorScheme
                 Recuento(
@@ -303,14 +321,14 @@ private fun Contenido(
         // Problemas destacados
         if (estado.problemas.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Etiqueta(stringResource(R.string.resumen_problemas_registrados, estado.problemas.size), color = MaterialTheme.colorScheme.error)
+                Etiqueta(stringResource(R.string.resumen_problemas_registrados, estado.problemas.size), color = MaterialTheme.colorScheme.error, encabezado = true)
                 estado.problemas.forEach { TarjetaRegistro(it) }
             }
         }
 
         // Todos los pasos realizados
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Etiqueta(stringResource(R.string.resumen_pasos_realizados), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Etiqueta(stringResource(R.string.resumen_pasos_realizados), color = MaterialTheme.colorScheme.onSurfaceVariant, encabezado = true)
             val conContenido = estado.registros.filter { it.resultado != null || it.nota.isNotBlank() }
             if (conContenido.isEmpty()) {
                 Text(stringResource(R.string.resumen_sin_pasos), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -323,7 +341,7 @@ private fun Contenido(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Build, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                    Etiqueta(stringResource(R.string.resumen_solucion), modifier = Modifier.padding(start = 6.dp))
+                    Etiqueta(stringResource(R.string.resumen_solucion), modifier = Modifier.padding(start = 6.dp), encabezado = true)
                 }
                 if (editable) {
                     OutlinedTextField(
@@ -381,7 +399,7 @@ private fun TarjetaRegistro(registro: RegistroPaso) {
                 }
             }
             registro.opcionElegida?.let {
-                Text("→ $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                Text(stringResource(R.string.resumen_opcion_elegida, it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
             }
             if (registro.nota.isNotBlank()) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shape = MaterialTheme.shapes.small) {
@@ -458,6 +476,8 @@ private fun etiquetasResumen(): EtiquetasResumen {
         solucion = stringResource(R.string.resumen_solucion),
         sinDato = stringResource(R.string.sin_dato),
         sinPasos = stringResource(R.string.compartir_sin_pasos),
+        formatoFecha = stringResource(R.string.formato_fecha_hora),
+        formatoDuracion = formatoDuracion(),
         resultado = {
             when (it) {
                 ResultadoPaso.DESCARTADO -> descartado
@@ -491,7 +511,5 @@ private fun compartirResumen(contexto: Context, datos: DatosResumen, etiquetas: 
     contexto.startActivity(Intent.createChooser(envio, contexto.getString(R.string.compartir_elegir)))
 }
 
-private val formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-
-private fun formatearFecha(milis: Long): String =
-    formatoFecha.format(Instant.ofEpochMilli(milis).atZone(ZoneId.systemDefault()))
+private fun formatearFecha(milis: Long, patron: String): String =
+    DateTimeFormatter.ofPattern(patron).format(Instant.ofEpochMilli(milis).atZone(ZoneId.systemDefault()))

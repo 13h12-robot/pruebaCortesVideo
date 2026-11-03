@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.soporteit.checklist.R
 import com.soporteit.checklist.contenido.Comando
 import com.soporteit.checklist.ui.tema.EstiloCodigo
+import com.soporteit.checklist.ui.tema.LocalAcento
 
 /** Comando copiable: etiqueta, texto en monoespaciada (con scroll horizontal) y botón de 48 dp. */
 @Composable
@@ -57,7 +58,7 @@ fun TarjetaComando(comando: Comando, onCopiar: (Comando) -> Unit, modifier: Modi
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SelectionContainer(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-                    Text(comando.texto, style = EstiloCodigo, color = MaterialTheme.colorScheme.primaryContainer, softWrap = false)
+                    Text(comando.texto, style = EstiloCodigo, color = LocalAcento.current, softWrap = false)
                 }
                 val descripcion = stringResource(R.string.cd_copiar_comando, comando.texto)
                 FilledTonalButton(

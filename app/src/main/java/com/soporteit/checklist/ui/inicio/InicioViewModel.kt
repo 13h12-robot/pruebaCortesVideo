@@ -15,6 +15,7 @@ import com.soporteit.checklist.dominio.GeneradorResumen
 import com.soporteit.checklist.dominio.MotorRecorrido
 import com.soporteit.checklist.dominio.Progreso
 import com.soporteit.checklist.ui.contenedor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -122,7 +123,13 @@ class InicioViewModel(
 
     init {
         viewModelScope.launch {
-            contenido.value = runCatching { manuales.contenido() }
+            contenido.value = try {
+                Result.success(manuales.contenido())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
         }
     }
 

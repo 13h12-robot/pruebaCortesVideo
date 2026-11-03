@@ -35,6 +35,13 @@ class MotorRecorridoTest {
 
     private val m = MotorRecorrido
 
+    /** Marca el paso que está en pantalla, como hace la interfaz. */
+    private fun marcar(estado: EstadoRecorrido, resultado: ResultadoPaso, ahora: Long, terminar: Boolean = false): EstadoRecorrido =
+        m.marcarAccion(manual, estado, estado.pasoActualId!!, resultado, ahora, terminar)
+
+    private fun elegir(estado: EstadoRecorrido, indice: Int, ahora: Long): EstadoRecorrido =
+        m.elegirOpcion(manual, estado, estado.pasoActualId!!, indice, ahora)
+
     @Test
     fun `empieza en el primer paso sin historial`() {
         val estado = m.iniciar(manual)
@@ -45,7 +52,7 @@ class MotorRecorridoTest {
 
     @Test
     fun `una accion sin siguientePasoId pasa al siguiente de la lista`() {
-        val estado = m.marcarAccion(manual, m.iniciar(manual), ResultadoPaso.DESCARTADO, ahora = 10)
+        val estado = marcar(m.iniciar(manual), ResultadoPaso.DESCARTADO, 10)
         assertEquals("varios", estado.pasoActualId)
         assertEquals(listOf("inicio"), estado.pila)
         assertEquals(ResultadoPaso.DESCARTADO, estado.registros["inicio"]!!.resultado)
@@ -54,20 +61,20 @@ class MotorRecorridoTest {
 
     @Test
     fun `las decisiones siguen la rama elegida`() {
-        val enDecision = m.marcarAccion(manual, m.iniciar(manual), ResultadoPaso.DESCARTADO, 1)
-        val rama1 = m.elegirOpcion(manual, enDecision, indice = 0, ahora = 2)
+        val enDecision = marcar(m.iniciar(manual), ResultadoPaso.DESCARTADO, 1)
+        val rama1 = elegir(enDecision, 0, 2)
         assertEquals("general", rama1.pasoActualId)
         assertEquals("Sí", rama1.registros["varios"]!!.opcionElegida)
         assertEquals(ResultadoPaso.DECISION, rama1.registros["varios"]!!.resultado)
 
-        val rama2 = m.elegirOpcion(manual, enDecision, indice = 1, ahora = 2)
+        val rama2 = elegir(enDecision, 1, 2)
         assertEquals("reiniciar", rama2.pasoActualId)
     }
 
     @Test
     fun `siguientePasoId fin termina el recorrido`() {
         var estado = m.irA(manual, m.iniciar(manual), "general")
-        estado = m.marcarAccion(manual, estado, ResultadoPaso.PROBLEMA, 3)
+        estado = marcar(estado, ResultadoPaso.PROBLEMA, 3)
         assertTrue(estado.terminado)
         assertNull(estado.pasoActualId)
         assertEquals(listOf("inicio", "general"), estado.pila)
@@ -75,13 +82,13 @@ class MotorRecorridoTest {
 
     @Test
     fun `el ultimo paso de la lista termina el recorrido`() {
-        val estado = m.marcarAccion(manual, m.irA(manual, m.iniciar(manual), "red"), ResultadoPaso.SALTADO, 1)
+        val estado = marcar(m.irA(manual, m.iniciar(manual), "red"), ResultadoPaso.SALTADO, 1)
         assertTrue(estado.terminado)
     }
 
     @Test
     fun `problema con terminar va directo al resumen`() {
-        val estado = m.marcarAccion(manual, m.iniciar(manual), ResultadoPaso.PROBLEMA, 1, terminar = true)
+        val estado = marcar(m.iniciar(manual), ResultadoPaso.PROBLEMA, 1, terminar = true)
         assertTrue(estado.terminado)
         assertEquals(ResultadoPaso.PROBLEMA, estado.registros["inicio"]!!.resultado)
     }
@@ -89,9 +96,9 @@ class MotorRecorridoTest {
     @Test
     fun `volver atras deshace la navegacion y conserva resultados`() {
         var estado = m.iniciar(manual)
-        estado = m.marcarAccion(manual, estado, ResultadoPaso.DESCARTADO, 1)
-        estado = m.elegirOpcion(manual, estado, 1, 2)
-        estado = m.marcarAccion(manual, estado, ResultadoPaso.DESCARTADO, 3)
+        estado = marcar(estado, ResultadoPaso.DESCARTADO, 1)
+        estado = elegir(estado, 1, 2)
+        estado = marcar(estado, ResultadoPaso.DESCARTADO, 3)
         assertEquals("red", estado.pasoActualId)
 
         estado = m.volverAtras(estado)
@@ -115,9 +122,9 @@ class MotorRecorridoTest {
     @Test
     fun `cambiar la respuesta de una decision sobrescribe la anterior`() {
         var estado = m.irA(manual, m.iniciar(manual), "varios")
-        estado = m.elegirOpcion(manual, estado, 0, 1)
+        estado = elegir(estado, 0, 1)
         estado = m.volverAtras(estado)
-        estado = m.elegirOpcion(manual, estado, 1, 2)
+        estado = elegir(estado, 1, 2)
         assertEquals("No", estado.registros["varios"]!!.opcionElegida)
         assertEquals("reiniciar", estado.pasoActualId)
     }
@@ -137,13 +144,13 @@ class MotorRecorridoTest {
         estado = m.guardarNota(manual, estado, "inicio", "El usuario ve error 0x80070005", 1)
         assertEquals("inicio", estado.pasoActualId)
         assertNull(estado.registros["inicio"]!!.resultado)
-        estado = m.marcarAccion(manual, estado, ResultadoPaso.PROBLEMA, 2)
+        estado = marcar(estado, ResultadoPaso.PROBLEMA, 2)
         val registro = estado.registros["inicio"]!!
         assertEquals("El usuario ve error 0x80070005", registro.nota)
         assertEquals(ResultadoPaso.PROBLEMA, registro.resultado)
         assertEquals(0, registro.orden)
 
-        estado = m.elegirOpcion(manual, estado, 0, 3)
+        estado = elegir(estado, 0, 3)
         assertEquals(1, estado.registros["varios"]!!.orden)
     }
 
@@ -157,9 +164,9 @@ class MotorRecorridoTest {
     fun `progreso y recuento`() {
         var estado = m.iniciar(manual)
         assertEquals(Progreso(1, 5), m.progreso(manual, estado))
-        estado = m.marcarAccion(manual, estado, ResultadoPaso.DESCARTADO, 1)
-        estado = m.elegirOpcion(manual, estado, 1, 2)
-        estado = m.marcarAccion(manual, estado, ResultadoPaso.SALTADO, 3)
+        estado = marcar(estado, ResultadoPaso.DESCARTADO, 1)
+        estado = elegir(estado, 1, 2)
+        estado = marcar(estado, ResultadoPaso.SALTADO, 3)
         assertEquals(Progreso(5, 5), m.progreso(manual, estado))
         assertEquals(100, m.progreso(manual, m.terminar(estado)).porcentaje)
 
@@ -169,8 +176,32 @@ class MotorRecorridoTest {
         assertEquals(Recuento(descartados = 1, problemas = 0, saltados = 1, decididos = 1, pendientes = 2), m.recuento(manual, estado))
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun `no se puede marcar como accion un paso de decision`() {
-        m.marcarAccion(manual, m.irA(manual, m.iniciar(manual), "varios"), ResultadoPaso.DESCARTADO, 1)
+    @Test
+    fun `marcar como accion un paso de decision no cambia nada`() {
+        val enDecision = m.irA(manual, m.iniciar(manual), "varios")
+        assertSame(enDecision, m.marcarAccion(manual, enDecision, "varios", ResultadoPaso.DESCARTADO, 1))
+        assertSame(enDecision, m.marcarAccion(manual, enDecision, "varios", ResultadoPaso.DECISION, 1))
+    }
+
+    @Test
+    fun `una doble pulsacion solo marca el paso que se veia`() {
+        val inicio = m.iniciar(manual)
+        val primera = m.marcarAccion(manual, inicio, "inicio", ResultadoPaso.DESCARTADO, 1)
+        // El segundo toque llega con el mismo pasoId, pero el actual ya es la decisión.
+        val segunda = m.marcarAccion(manual, primera, "inicio", ResultadoPaso.DESCARTADO, 2)
+        assertSame(primera, segunda)
+
+        val tras = m.elegirOpcion(manual, primera, "varios", 1, 3)
+        assertSame(tras, m.elegirOpcion(manual, tras, "varios", 1, 4))
+        assertEquals("reiniciar", tras.pasoActualId)
+    }
+
+    @Test
+    fun `una doble pulsacion en volver atras solo retrocede un paso`() {
+        var estado = marcar(m.iniciar(manual), ResultadoPaso.DESCARTADO, 1)
+        estado = elegir(estado, 1, 2)
+        val atras = m.volverAtras(estado, desde = "reiniciar")
+        assertEquals("varios", atras.pasoActualId)
+        assertSame(atras, m.volverAtras(atras, desde = "reiniciar"))
     }
 }

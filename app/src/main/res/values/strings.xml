@@ -36,6 +36,12 @@
     <string name="progreso_paso">Paso %1$d de %2$d</string>
     <string name="progreso_porcentaje">%1$d %% completado</string>
     <string name="volver_inicio">Volver al inicio</string>
+    <!-- Patrones de java.time.format.DateTimeFormatter y de String.format -->
+    <string name="formato_fecha_hora">dd/MM/yyyy HH:mm</string>
+    <string name="formato_hora">HH:mm</string>
+    <string name="duracion_segundos">%d s</string>
+    <string name="duracion_minutos">%d min</string>
+    <string name="duracion_horas">%1$d h %2$02d min</string>
     <plurals name="pasos_count">
         <item quantity="one">%d paso</item>
         <item quantity="other">%d pasos</item>
@@ -93,7 +99,12 @@
     <!-- Modo incidencia -->
     <string name="incidencia_codigo_en_curso">%1$s · En curso</string>
     <string name="incidencia_indice">Índice (%1$d/%2$d)</string>
-    <string name="cd_abrir_indice">Abrir el índice del manual</string>
+    <string name="cd_abrir_indice">Abrir el índice del manual. %1$d de %2$d pasos evaluados</string>
+    <string name="abrir_indice">Abrir el índice</string>
+    <string name="paso_titulo_numerado">%1$d. %2$s</string>
+    <string name="estado_desplegado">Desplegado</string>
+    <string name="estado_plegado">Plegado</string>
+    <string name="nota_guardando">Guardando…</string>
     <string name="incidencia_progreso">Progreso</string>
     <string name="incidencia_progreso_valor">Paso %1$d de %2$d (%3$d %%)</string>
     <string name="incidencia_decision">Paso de decisión</string>
@@ -133,6 +144,22 @@
     <string name="indice_vacio_texto">Elige otro filtro para ver el resto de pasos.</string>
     <string name="indice_continuar">Continuar en el paso actual (%1$d)</string>
     <string name="indice_ir_resumen">Ir al resumen</string>
+    <plurals name="contador_ok">
+        <item quantity="one">%d descartado</item>
+        <item quantity="other">%d descartados</item>
+    </plurals>
+    <plurals name="contador_problemas">
+        <item quantity="one">%d problema</item>
+        <item quantity="other">%d problemas</item>
+    </plurals>
+    <plurals name="contador_saltados">
+        <item quantity="one">%d saltado</item>
+        <item quantity="other">%d saltados</item>
+    </plurals>
+    <plurals name="contador_pendientes">
+        <item quantity="one">%d pendiente</item>
+        <item quantity="other">%d pendientes</item>
+    </plurals>
 
     <!-- Resumen -->
     <string name="resumen_titulo">Resumen</string>
@@ -147,6 +174,7 @@
     <string name="resumen_saltados">Saltados</string>
     <string name="resumen_problemas_registrados">Problemas registrados (%1$d)</string>
     <string name="resumen_pasos_realizados">Pasos realizados</string>
+    <string name="resumen_opcion_elegida">→ %1$s</string>
     <string name="resumen_sin_pasos">No se ha marcado ningún paso.</string>
     <string name="resumen_solucion">Solución aplicada</string>
     <string name="resumen_solucion_hint">Describe qué se ha hecho para resolverla o por qué se escala…</string>
@@ -178,8 +206,9 @@
     <string name="filtro_todas">Todas</string>
     <string name="filtro_resueltas_corto">Resueltas</string>
     <string name="filtro_escaladas_corto">Escaladas</string>
-    <string name="historial_hoy">Hoy</string>
-    <string name="historial_ayer">Ayer</string>
+    <string name="historial_hoy">Hoy, %1$s</string>
+    <string name="historial_ayer">Ayer, %1$s</string>
+    <string name="formato_dia">d MMM yyyy</string>
     <plurals name="historial_problemas">
         <item quantity="one">%d problema</item>
         <item quantity="other">%d problemas</item>

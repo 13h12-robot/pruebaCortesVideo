@@ -15,19 +15,22 @@ object MotorRecorrido {
         EstadoRecorrido(pasoActualId = manual.primerPaso.id)
 
     /**
-     * Marca el paso de acción actual y avanza al siguiente.
+     * Marca el paso de acción [pasoId] y avanza al siguiente.
+     *
+     * Si [pasoId] ya no es el paso actual (doble pulsación: el primer toque ya avanzó)
+     * o no es una acción, no cambia nada. Nunca lanza excepciones.
      * @param terminar si es true, en vez de avanzar termina el recorrido (ir al resumen).
      */
     fun marcarAccion(
         manual: Manual,
         estado: EstadoRecorrido,
+        pasoId: String,
         resultado: ResultadoPaso,
         ahora: Long,
         terminar: Boolean = false,
     ): EstadoRecorrido {
-        require(resultado != ResultadoPaso.DECISION) { "Usa elegirOpcion para las decisiones" }
         val paso = pasoActual(manual, estado) ?: return estado
-        require(paso.tipo == TipoPaso.ACCION) { "El paso '${paso.id}' no es una acción" }
+        if (paso.id != pasoId || paso.tipo != TipoPaso.ACCION || resultado == ResultadoPaso.DECISION) return estado
         val registros = estado.registros.actualizar(paso.id, paso.titulo, ahora) {
             it.copy(resultado = resultado, opcionElegida = null, marcaTiempo = ahora)
         }
@@ -35,10 +38,10 @@ object MotorRecorrido {
         return avanzar(estado.copy(registros = registros), destino)
     }
 
-    /** Responde la decisión actual con la opción [indice] y sigue su rama. */
-    fun elegirOpcion(manual: Manual, estado: EstadoRecorrido, indice: Int, ahora: Long): EstadoRecorrido {
+    /** Responde la decisión [pasoId] con la opción [indice] y sigue su rama (ignora toques repetidos). */
+    fun elegirOpcion(manual: Manual, estado: EstadoRecorrido, pasoId: String, indice: Int, ahora: Long): EstadoRecorrido {
         val paso = pasoActual(manual, estado) ?: return estado
-        require(paso.tipo == TipoPaso.DECISION) { "El paso '${paso.id}' no es una decisión" }
+        if (paso.id != pasoId || paso.tipo != TipoPaso.DECISION) return estado
         val opcion = paso.opciones.getOrNull(indice) ?: return estado
         val registros = estado.registros.actualizar(paso.id, paso.titulo, ahora) {
             it.copy(resultado = ResultadoPaso.DECISION, opcionElegida = opcion.texto, marcaTiempo = ahora)
@@ -46,9 +49,12 @@ object MotorRecorrido {
         return avanzar(estado.copy(registros = registros), Navegacion.siguienteDeOpcion(opcion))
     }
 
-    /** Deshace el último movimiento. Los resultados ya marcados se conservan. */
-    fun volverAtras(estado: EstadoRecorrido): EstadoRecorrido {
-        if (estado.pila.isEmpty()) return estado
+    /**
+     * Deshace el último movimiento. Los resultados ya marcados se conservan.
+     * @param desde paso en pantalla al pulsar "atrás"; si ya no es el actual, no hace nada.
+     */
+    fun volverAtras(estado: EstadoRecorrido, desde: String? = estado.pasoActualId): EstadoRecorrido {
+        if (estado.pila.isEmpty() || desde != estado.pasoActualId) return estado
         return estado.copy(pasoActualId = estado.pila.last(), pila = estado.pila.dropLast(1))
     }
 

@@ -12,10 +12,13 @@ class GeneradorResumenTest {
     private val zona = ZoneId.of("Europe/Madrid")
     private val inicio = LocalDateTime.of(2026, 11, 3, 9, 15).atZone(zona).toInstant().toEpochMilli()
 
+    private val formato = FormatoDuracion("%d s", "%d min", "%1${'$'}d h %2${'$'}02d min")
+
     private val etiquetas = EtiquetasResumen(
         titulo = "INCIDENCIA", manual = "Manual", equipo = "Equipo", usuario = "Usuario",
         fecha = "Fecha", duracion = "Duración", estado = "Estado", pasos = "Pasos realizados",
         nota = "Nota", solucion = "Solución aplicada", sinDato = "—", sinPasos = "(ninguno)",
+        formatoFecha = "dd/MM/yyyy HH:mm", formatoDuracion = formato,
         resultado = { it.name.lowercase() }, estadoIncidencia = { it.name },
     )
 
@@ -80,10 +83,10 @@ class GeneradorResumenTest {
 
     @Test
     fun `formatea duraciones`() {
-        assertEquals("0 s", GeneradorResumen.formatearDuracion(-5))
-        assertEquals("45 s", GeneradorResumen.formatearDuracion(45_000))
-        assertEquals("1 min", GeneradorResumen.formatearDuracion(60_000))
-        assertEquals("1 h 00 min", GeneradorResumen.formatearDuracion(3_600_000))
+        assertEquals("0 s", GeneradorResumen.formatearDuracion(-5, formato))
+        assertEquals("45 s", GeneradorResumen.formatearDuracion(45_000, formato))
+        assertEquals("1 min", GeneradorResumen.formatearDuracion(60_000, formato))
+        assertEquals("1 h 00 min", GeneradorResumen.formatearDuracion(3_600_000, formato))
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.soporteit.checklist.datos.db
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -16,8 +17,9 @@ interface IncidenciaDao {
     @Query("SELECT * FROM incidencias WHERE estado = 'EN_CURSO' ORDER BY inicio DESC")
     suspend fun enCurso(): List<IncidenciaEntity>
 
+    @Transaction
     @Query("SELECT * FROM incidencias WHERE id = :id")
-    fun observar(id: Long): Flow<IncidenciaEntity?>
+    fun observarConRegistros(id: Long): Flow<IncidenciaConRegistros?>
 
     @Query("SELECT * FROM incidencias WHERE id = :id")
     suspend fun obtener(id: Long): IncidenciaEntity?
@@ -43,9 +45,6 @@ interface IncidenciaDao {
 
     @Query("DELETE FROM incidencias WHERE id = :id")
     suspend fun borrar(id: Long)
-
-    @Query("SELECT * FROM registros_paso WHERE incidenciaId = :id ORDER BY orden")
-    fun observarRegistros(id: Long): Flow<List<RegistroPasoEntity>>
 
     @Query("SELECT * FROM registros_paso WHERE incidenciaId = :id ORDER BY orden")
     suspend fun registros(id: Long): List<RegistroPasoEntity>

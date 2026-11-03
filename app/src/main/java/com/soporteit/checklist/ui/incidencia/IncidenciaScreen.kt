@@ -1,5 +1,6 @@
 package com.soporteit.checklist.ui.incidencia
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandLess
@@ -68,11 +70,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -102,7 +107,6 @@ fun IncidenciaScreen(
     viewModel: IncidenciaViewModel = viewModel(factory = IncidenciaViewModel.Fabrica),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val nota by viewModel.nota.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val ambito = rememberCoroutineScope()
     val portapapeles = LocalClipboardManager.current
@@ -120,7 +124,8 @@ fun IncidenciaScreen(
     val contexto = LocalContext.current
     val onCopiar: (Comando) -> Unit = { comando ->
         portapapeles.setText(AnnotatedString(comando.texto))
-        ambito.launch {
+        // Desde Android 13 el sistema ya muestra su propio aviso al copiar.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) ambito.launch {
             snackbar.currentSnackbarData?.dismiss()
             snackbar.showSnackbar(contexto.getString(R.string.comando_copiado, comando.texto))
         }
@@ -137,9 +142,17 @@ fun IncidenciaScreen(
                 title = { TituloConMarca(estado.manualTitulo) },
                 actions = {
                     if (estado.paso != null) {
+                        val descripcionIndice = stringResource(
+                            R.string.cd_abrir_indice,
+                            estado.pasosEvaluados,
+                            estado.progreso.total,
+                        )
                         FilledTonalButton(
                             onClick = onAbrirIndice,
-                            modifier = Modifier.padding(end = 8.dp).heightIn(min = 48.dp),
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = descripcionIndice },
                             contentPadding = PaddingValues(horizontal = 12.dp),
                             shape = MaterialTheme.shapes.small,
                         ) {
@@ -150,7 +163,7 @@ fun IncidenciaScreen(
                             )
                             Text(
                                 stringResource(R.string.incidencia_indice, estado.pasosEvaluados, estado.progreso.total),
-                                modifier = Modifier.padding(start = 6.dp),
+                                modifier = Modifier.padding(start = 6.dp).clearAndSetSemantics {},
                             )
                         }
                     }
@@ -189,7 +202,8 @@ fun IncidenciaScreen(
             estado.paso != null -> ContenidoPaso(
                 estado = estado,
                 paso = estado.paso!!,
-                nota = nota,
+                nota = viewModel.nota,
+                notaSinGuardar = viewModel.notaSinGuardar,
                 onNota = viewModel::onNotaCambiada,
                 onCopiar = onCopiar,
                 onVolver = viewModel::volverAtras,
@@ -226,6 +240,7 @@ private fun ContenidoPaso(
     estado: IncidenciaUiState,
     paso: Paso,
     nota: String,
+    notaSinGuardar: Boolean,
     onNota: (String) -> Unit,
     onCopiar: (Comando) -> Unit,
     onVolver: () -> Unit,
@@ -282,7 +297,7 @@ private fun ContenidoPaso(
                     }
                 }
                 Text(
-                    "${estado.numeroPaso}. ${paso.titulo}",
+                    stringResource(R.string.paso_titulo_numerado, estado.numeroPaso, paso.titulo),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -322,21 +337,25 @@ private fun ContenidoPaso(
 
                 paso.comandos.forEach { comando -> TarjetaComando(comando, onCopiar) }
 
-                SeccionNota(pasoId = paso.id, nota = nota, onNota = onNota)
+                SeccionNota(pasoId = paso.id, nota = nota, sinGuardar = notaSinGuardar, onNota = onNota)
             }
         }
     }
 }
 
 @Composable
-private fun SeccionNota(pasoId: String, nota: String, onNota: (String) -> Unit) {
+private fun SeccionNota(pasoId: String, nota: String, sinGuardar: Boolean, onNota: (String) -> Unit) {
     var abierta by rememberSaveable(pasoId) { mutableStateOf(nota.isNotBlank()) }
+    val estadoDesplegable = stringResource(if (abierta) R.string.estado_desplegado else R.string.estado_plegado)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
             onClick = { abierta = !abierta },
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shape = MaterialTheme.shapes.small,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics { stateDescription = estadoDesplegable },
         ) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
@@ -359,11 +378,12 @@ private fun SeccionNota(pasoId: String, nota: String, onNota: (String) -> Unit) 
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.CloudDone, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
+                    val color = if (sinGuardar) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.tertiary
+                    Icon(if (sinGuardar) Icons.Filled.CloudUpload else Icons.Filled.CloudDone, null, Modifier.size(14.dp), tint = color)
                     Text(
-                        stringResource(R.string.nota_guardado),
+                        stringResource(if (sinGuardar) R.string.nota_guardando else R.string.nota_guardado),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
+                        color = color,
                         modifier = Modifier.padding(start = 4.dp),
                     )
                 }
@@ -432,13 +452,18 @@ private fun RowScope.BotonResultado(
         shape = MaterialTheme.shapes.medium,
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icono, contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(texto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
-            }
+        // El botón ya lleva una descripción completa: el contenido no se lee por separado.
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics {}) {
+            Icon(icono, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(
+                texto,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (subtexto != null) {
-                Text(subtexto, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text(subtexto, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -509,7 +534,7 @@ private fun ErrorIncidenciaVista(
                 ErrorIncidencia.NO_ENCONTRADA -> Button(onClick = onSalir) { Text(stringResource(R.string.volver_inicio)) }
                 ErrorIncidencia.MANUAL_NO_DISPONIBLE -> Button(onClick = onIrAlResumen) { Text(stringResource(R.string.inicio_ir_resumen)) }
                 ErrorIncidencia.PASO_NO_DISPONIBLE -> Button(onClick = onAbrirIndice) {
-                    Text(stringResource(R.string.cd_abrir_indice))
+                    Text(stringResource(R.string.abrir_indice))
                 }
             }
         }

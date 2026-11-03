@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 import com.soporteit.checklist.dominio.EstadoIncidencia
 import com.soporteit.checklist.dominio.ResultadoPaso
 
@@ -53,4 +54,11 @@ data class RegistroPasoEntity(
 data class FilaHistorial(
     @Embedded val incidencia: IncidenciaEntity,
     val problemas: Int,
+)
+
+/** Incidencia con todos sus registros, leída en una única transacción (estado siempre coherente). */
+data class IncidenciaConRegistros(
+    @Embedded val incidencia: IncidenciaEntity,
+    @Relation(parentColumn = "id", entityColumn = "incidenciaId")
+    val registros: List<RegistroPasoEntity>,
 )

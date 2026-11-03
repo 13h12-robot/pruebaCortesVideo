@@ -1,5 +1,8 @@
 package com.soporteit.checklist.ui.incidencia
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -24,7 +27,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -65,15 +67,28 @@ class IncidenciaViewModel(
         .map { sesion -> construirEstado(sesion) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), IncidenciaUiState())
 
-    // --- Nota del paso actual: se edita en local y se guarda con un pequeño retardo ---
-    private val _nota = MutableStateFlow("")
-    val nota: StateFlow<String> = _nota.asStateFlow()
+    // --- Nota del paso actual: estado de Compose (para el TextField) guardado con un pequeño retardo ---
+
+    /** Texto del editor de notas. Se lee desde la UI y solo se cambia con [onNotaCambiada]. */
+    var nota by mutableStateOf("")
+        private set
+
+    /** true mientras hay texto escrito que aún no está en la base de datos. */
+    var notaSinGuardar by mutableStateOf(false)
+        private set
+
     private var pasoDeLaNota: String? = null
     private val notaPendiente = MutableStateFlow<NotaPendiente?>(null)
 
+    /** Evita que una doble pulsación lance dos movimientos seguidos. */
+    private var enVuelo = false
+
     init {
         viewModelScope.launch {
-            notaPendiente.filterNotNull().debounce(RETARDO_NOTA_MS).collect { guardarNota(it) }
+            notaPendiente.filterNotNull().debounce(RETARDO_NOTA_MS).collect { pendiente ->
+                guardarNota(pendiente)
+                if (notaPendiente.compareAndSet(pendiente, null)) notaSinGuardar = false
+            }
         }
     }
 
@@ -102,34 +117,54 @@ class IncidenciaViewModel(
         )
     }
 
-    /** Al cambiar de paso, carga en el editor la nota guardada de ese paso. */
+    /**
+     * Carga en el editor la nota guardada del paso actual: al cambiar de paso y también
+     * cuando la base de datos cambia sin que haya nada escrito pendiente de guardar
+     * (p. ej. el guardado final de otra pantalla que acaba de cerrarse).
+     */
     private fun sincronizarNota(pasoId: String?, recorrido: EstadoRecorrido) {
-        if (pasoId == pasoDeLaNota) return
-        pasoDeLaNota = pasoId
-        _nota.value = pasoId?.let { recorrido.registros[it]?.nota }.orEmpty()
+        val guardada = pasoId?.let { recorrido.registros[it]?.nota }.orEmpty()
+        if (pasoId != pasoDeLaNota) {
+            pasoDeLaNota = pasoId
+            nota = guardada
+        } else if (notaPendiente.value == null && nota != guardada) {
+            nota = guardada
+        }
     }
 
     fun onNotaCambiada(texto: String) {
-        _nota.value = texto
-        pasoDeLaNota?.let { notaPendiente.value = NotaPendiente(it, texto) }
+        nota = texto
+        val pasoId = pasoDeLaNota ?: return
+        notaPendiente.value = NotaPendiente(pasoId, texto)
+        notaSinGuardar = true
     }
 
-    fun marcar(resultado: ResultadoPaso, irAlResumen: Boolean = false) = ejecutar { estado, ahora ->
-        MotorRecorrido.marcarAccion(requireManual(), estado, resultado, ahora, terminar = irAlResumen)
+    fun marcar(resultado: ResultadoPaso, irAlResumen: Boolean = false) {
+        val pasoId = estado.value.paso?.id ?: return
+        ejecutar { e, ahora -> MotorRecorrido.marcarAccion(requireManual(), e, pasoId, resultado, ahora, irAlResumen) }
     }
 
-    fun elegirOpcion(indice: Int) = ejecutar { estado, ahora ->
-        MotorRecorrido.elegirOpcion(requireManual(), estado, indice, ahora)
+    fun elegirOpcion(indice: Int) {
+        val pasoId = estado.value.paso?.id ?: return
+        ejecutar { e, ahora -> MotorRecorrido.elegirOpcion(requireManual(), e, pasoId, indice, ahora) }
     }
 
-    fun volverAtras() = ejecutar { estado, _ -> MotorRecorrido.volverAtras(estado) }
+    fun volverAtras() {
+        val desde = estado.value.paso?.id ?: return
+        ejecutar { e, _ -> MotorRecorrido.volverAtras(e, desde) }
+    }
 
     /** Guarda la nota pendiente antes de cualquier movimiento para no perderla. */
     private fun ejecutar(cambio: (EstadoRecorrido, Long) -> EstadoRecorrido) {
-        if (manual == null) return
+        if (manual == null || enVuelo) return
+        enVuelo = true
         viewModelScope.launch {
-            vaciarNotaPendiente()
-            incidencias.aplicar(id, cambio)
+            try {
+                vaciarNotaPendiente()
+                incidencias.aplicar(id, cambio)
+            } finally {
+                enVuelo = false
+            }
         }
     }
 
@@ -137,6 +172,7 @@ class IncidenciaViewModel(
         val pendiente = notaPendiente.value ?: return
         notaPendiente.value = null
         guardarNota(pendiente)
+        notaSinGuardar = false
     }
 
     private suspend fun guardarNota(pendiente: NotaPendiente) {

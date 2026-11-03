@@ -1,5 +1,14 @@
 package com.soporteit.checklist.ui.indice
 
+import com.soporteit.checklist.ui.tema.LocalAcento
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +80,8 @@ fun IndiceScreen(
     viewModel: IndiceViewModel = viewModel(factory = IndiceViewModel.Fabrica),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val volver by rememberUpdatedState(onVolver)
+    LaunchedEffect(viewModel) { viewModel.saltoHecho.collect { volver() } }
 
     Scaffold(
         topBar = {
@@ -84,7 +95,7 @@ fun IndiceScreen(
             )
         },
         bottomBar = {
-            if (!estado.cargando) {
+            if (!estado.cargando && !estado.noDisponible) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp) {
                     Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(16.dp)) {
                         val actual = estado.numeroActual
@@ -117,6 +128,14 @@ fun IndiceScreen(
             PantallaCargando(Modifier.padding(relleno))
             return@Scaffold
         }
+        if (estado.noDisponible) {
+            EstadoVacio(
+                icono = Icons.Filled.ErrorOutline,
+                titulo = stringResource(R.string.error_incidencia_no_encontrada),
+                modifier = Modifier.padding(relleno),
+            ) { Button(onClick = onVolver) { Text(stringResource(R.string.cd_volver)) } }
+            return@Scaffold
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(relleno),
             contentPadding = PaddingValues(16.dp),
@@ -134,13 +153,14 @@ fun IndiceScreen(
                     )
                 }
             }
-            items(visibles, key = { it.paso.id }) { elemento ->
-                FilaPaso(elemento, onClick = { viewModel.irA(elemento.paso.id, onVolver) })
+            items(visibles, key = { "paso-${it.paso.id}" }) { elemento ->
+                FilaPaso(elemento, onClick = { viewModel.irA(elemento.paso.id) })
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Cabecera(estado: IndiceUiState) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -151,15 +171,16 @@ private fun Cabecera(estado: IndiceUiState) {
                     Text(estado.equipo, fontFamily = FuenteMono, style = MaterialTheme.typography.labelMedium)
                 }
             }
-            Text(estado.manualTitulo, style = MaterialTheme.typography.titleLarge)
+            Text(estado.manualTitulo, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             val r = estado.recuento
             val total = estado.elementos.size.coerceAtLeast(1)
             val c = MaterialTheme.colorScheme
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Contador(r.descartados + r.decididos, stringResource(R.string.estado_paso_descartado), c.tertiary)
-                Contador(r.problemas, stringResource(R.string.estado_paso_problema), c.error)
-                Contador(r.saltados, stringResource(R.string.estado_paso_saltado), c.onSurfaceVariant)
-                Contador(r.pendientes, stringResource(R.string.estado_paso_pendiente), c.outline)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val ok = r.descartados + r.decididos
+                Contador(pluralStringResource(R.plurals.contador_ok, ok, ok), c.tertiary)
+                Contador(pluralStringResource(R.plurals.contador_problemas, r.problemas, r.problemas), c.error)
+                Contador(pluralStringResource(R.plurals.contador_saltados, r.saltados, r.saltados), c.onSurfaceVariant)
+                Contador(pluralStringResource(R.plurals.contador_pendientes, r.pendientes, r.pendientes), c.onSurfaceVariant)
             }
             // Barra segmentada por estado
             Row(
@@ -180,11 +201,11 @@ private fun Cabecera(estado: IndiceUiState) {
 }
 
 @Composable
-private fun Contador(valor: Int, texto: String, color: Color) {
+private fun Contador(texto: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
         Text(
-            "$valor $texto",
+            texto,
             style = MaterialTheme.typography.labelMedium,
             color = color,
             modifier = Modifier.padding(start = 4.dp),
@@ -227,7 +248,7 @@ private fun FilaPaso(elemento: ElementoIndice, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
     ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
-            if (actual) Box(Modifier.width(5.dp).fillMaxHeight().background(c.primaryContainer))
+            if (actual) Box(Modifier.width(5.dp).fillMaxHeight().background(LocalAcento.current))
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val colores = coloresEstadoPaso(elemento.estado)

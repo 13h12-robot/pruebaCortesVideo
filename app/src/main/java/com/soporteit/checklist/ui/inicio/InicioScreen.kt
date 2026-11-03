@@ -59,6 +59,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -143,7 +145,11 @@ fun InicioScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(stringResource(R.string.inicio_nuevo_manual), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.inicio_nuevo_manual),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { heading() },
+                        )
                         Text(
                             pluralStringResource(R.plurals.inicio_disponibles, estado.manuales.size, estado.manuales.size),
                             style = MaterialTheme.typography.labelMedium,

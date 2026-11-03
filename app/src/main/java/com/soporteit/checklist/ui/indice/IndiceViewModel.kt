@@ -15,7 +15,10 @@ import com.soporteit.checklist.dominio.MotorRecorrido
 import com.soporteit.checklist.dominio.Recuento
 import com.soporteit.checklist.ui.contenedor
 import com.soporteit.checklist.ui.navegacion.RutaIndice
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,6 +38,8 @@ data class ElementoIndice(
 
 data class IndiceUiState(
     val cargando: Boolean = true,
+    /** La incidencia o su manual ya no existen. */
+    val noDisponible: Boolean = false,
     val manualTitulo: String = "",
     val equipo: String = "",
     val elementos: List<ElementoIndice> = emptyList(),
@@ -68,7 +73,7 @@ class IndiceViewModel(
     private val datos = incidencias.observarSesion(id).map { sesion ->
         val manual = sesion?.let { manuales.manual(it.incidencia.manualId) }
         this.manual = manual
-        if (sesion == null || manual == null) return@map IndiceUiState(cargando = false)
+        if (sesion == null || manual == null) return@map IndiceUiState(cargando = false, noDisponible = true)
         val recorrido = sesion.recorrido
         IndiceUiState(
             cargando = false,
@@ -85,7 +90,7 @@ class IndiceViewModel(
                 )
             },
             recuento = MotorRecorrido.recuento(manual, recorrido),
-            numeroActual = recorrido.pasoActualId?.let { manual.posicion(it) + 1 },
+            numeroActual = recorrido.pasoActualId?.let { manual.posicion(it).takeIf { p -> p >= 0 }?.plus(1) },
         )
     }
 
@@ -96,12 +101,21 @@ class IndiceViewModel(
         filtro.value = nuevo
     }
 
-    /** Salta al paso y avisa cuando está guardado, para volver a la pantalla del paso. */
-    fun irA(pasoId: String, hecho: () -> Unit) {
+    private val _saltoHecho = Channel<Unit>(Channel.CONFLATED)
+
+    /** Emite cuando el salto está guardado, para volver a la pantalla del paso. */
+    val saltoHecho: Flow<Unit> = _saltoHecho.receiveAsFlow()
+
+    private var saltando = false
+
+    /** Salta al paso elegido. Ignora toques repetidos mientras se guarda el primero. */
+    fun irA(pasoId: String) {
         val m = manual ?: return
+        if (saltando) return
+        saltando = true
         viewModelScope.launch {
             incidencias.aplicar(id) { estado, _ -> MotorRecorrido.irA(m, estado, pasoId) }
-            hecho()
+            _saltoHecho.send(Unit)
         }
     }
 

@@ -18,6 +18,9 @@ data class DatosResumen(
     val registros: List<RegistroPaso>,
 )
 
+/** Formatos de duración (de strings.xml): "%d s", "%d min", "%1$d h %2$02d min". */
+data class FormatoDuracion(val segundos: String, val minutos: String, val horas: String)
+
 /**
  * Textos del resumen. Se rellenan desde strings.xml (ver ui/resumen) para que
  * todos los textos de la app vivan allí; los tests usan su propia instancia.
@@ -35,13 +38,14 @@ data class EtiquetasResumen(
     val solucion: String,
     val sinDato: String,
     val sinPasos: String,
+    /** Patrón de DateTimeFormatter, p. ej. "dd/MM/yyyy HH:mm". */
+    val formatoFecha: String,
+    val formatoDuracion: FormatoDuracion,
     val resultado: (ResultadoPaso) -> String,
     val estadoIncidencia: (EstadoIncidencia) -> String,
 )
 
 object GeneradorResumen {
-
-    private val formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 
     /** Texto plano, sin markdown ni emojis, apto para correo, chat o tickets. */
     fun texto(
@@ -54,8 +58,9 @@ object GeneradorResumen {
         appendLine("${etiquetas.manual}: ${datos.manualTitulo}")
         appendLine("${etiquetas.equipo}: ${datos.equipo.ifBlank { etiquetas.sinDato }}")
         appendLine("${etiquetas.usuario}: ${datos.usuario.ifBlank { etiquetas.sinDato }}")
-        appendLine("${etiquetas.fecha}: ${formatoFecha.format(Instant.ofEpochMilli(datos.inicio).atZone(zona))}")
-        appendLine("${etiquetas.duracion}: ${formatearDuracion((datos.fin ?: ahora) - datos.inicio)}")
+        val fecha = DateTimeFormatter.ofPattern(etiquetas.formatoFecha).format(Instant.ofEpochMilli(datos.inicio).atZone(zona))
+        appendLine("${etiquetas.fecha}: $fecha")
+        appendLine("${etiquetas.duracion}: ${formatearDuracion((datos.fin ?: ahora) - datos.inicio, etiquetas.formatoDuracion)}")
         appendLine("${etiquetas.estado}: ${etiquetas.estadoIncidencia(datos.estado)}")
         appendLine()
         appendLine(etiquetas.pasos.uppercase())
@@ -74,14 +79,14 @@ object GeneradorResumen {
         append(datos.solucion.trim().ifBlank { etiquetas.sinDato })
     }
 
-    /** "45 s", "18 min", "1 h 05 min". */
-    fun formatearDuracion(milisegundos: Long): String {
+    /** "45 s", "18 min", "1 h 05 min" según [formato]. */
+    fun formatearDuracion(milisegundos: Long, formato: FormatoDuracion): String {
         val segundos = (milisegundos / 1000).coerceAtLeast(0)
         val minutos = segundos / 60
         return when {
-            segundos < 60 -> "$segundos s"
-            minutos < 60 -> "$minutos min"
-            else -> "%d h %02d min".format(minutos / 60, minutos % 60)
+            segundos < 60 -> formato.segundos.format(segundos)
+            minutos < 60 -> formato.minutos.format(minutos)
+            else -> formato.horas.format(minutos / 60, minutos % 60)
         }
     }
 

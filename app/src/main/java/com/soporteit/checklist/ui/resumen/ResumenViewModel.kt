@@ -1,5 +1,9 @@
 package com.soporteit.checklist.ui.resumen
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -21,10 +25,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -55,6 +57,7 @@ data class ResumenUiState(
 sealed interface EventoResumen {
     data class Cerrada(val codigo: String) : EventoResumen
     data object Borrada : EventoResumen
+    data object VolverAPasos : EventoResumen
 }
 
 /** Campos editables del resumen mientras la incidencia está abierta. */
@@ -73,10 +76,9 @@ class ResumenViewModel(
     private val ambitoApp: CoroutineScope,
 ) : ViewModel() {
 
-    private val _borrador = MutableStateFlow<Borrador?>(null)
-
-    /** null hasta que se cargan los datos guardados. */
-    val borrador: StateFlow<Borrador?> = _borrador.asStateFlow()
+    /** Campos editables (estado de Compose para los TextField). null hasta cargar lo guardado. */
+    var borrador by mutableStateOf<Borrador?>(null)
+        private set
 
     val estado: StateFlow<ResumenUiState> = incidencias.observarSesion(id)
         .map { construirEstado(it) }
@@ -86,11 +88,12 @@ class ResumenViewModel(
     val eventos: Flow<EventoResumen> = _eventos.receiveAsFlow()
 
     private var guardadoPendiente = false
+    private var enVuelo = false
 
     init {
         // Autoguardado de los campos editables (solo mientras está abierta).
         viewModelScope.launch {
-            _borrador.drop(1).debounce(RETARDO_MS).collect { b ->
+            snapshotFlow { borrador }.drop(1).debounce(RETARDO_MS).collect { b ->
                 if (b != null) guardarBorrador(b)
             }
         }
@@ -99,8 +102,8 @@ class ResumenViewModel(
     private suspend fun construirEstado(sesion: Sesion?): ResumenUiState {
         if (sesion == null) return ResumenUiState(cargando = false, noEncontrada = true)
         val inc = sesion.incidencia
-        if (_borrador.value == null) {
-            _borrador.value = Borrador(inc.equipo, inc.usuario, inc.solucion)
+        if (borrador == null) {
+            borrador = Borrador(inc.equipo, inc.usuario, inc.solucion)
         }
         val manual = manuales.manual(inc.manualId)
         return ResumenUiState(
@@ -119,8 +122,8 @@ class ResumenViewModel(
     }
 
     fun editar(cambio: (Borrador) -> Borrador) {
-        val actual = _borrador.value ?: return
-        _borrador.value = cambio(actual)
+        val actual = borrador ?: return
+        borrador = cambio(actual)
         guardadoPendiente = true
     }
 
@@ -131,16 +134,24 @@ class ResumenViewModel(
     }
 
     fun cerrar() {
-        val b = _borrador.value ?: return
+        val b = borrador ?: return
+        if (enVuelo || !estado.value.abierta) return
+        enVuelo = true
         val codigo = estado.value.codigo
         viewModelScope.launch {
-            guardadoPendiente = false
-            incidencias.cerrar(id, b.estadoCierre, b.equipo, b.usuario, b.solucion)
-            _eventos.send(EventoResumen.Cerrada(codigo))
+            try {
+                guardadoPendiente = false
+                incidencias.cerrar(id, b.estadoCierre, b.equipo, b.usuario, b.solucion)
+                _eventos.send(EventoResumen.Cerrada(codigo))
+            } finally {
+                enVuelo = false
+            }
         }
     }
 
     fun borrar() {
+        if (enVuelo) return
+        enVuelo = true
         viewModelScope.launch {
             incidencias.borrar(id)
             _eventos.send(EventoResumen.Borrada)
@@ -148,20 +159,26 @@ class ResumenViewModel(
     }
 
     /** Si el recorrido había terminado, vuelve al último paso antes de reabrir el modo incidencia. */
-    fun volverAPasos(hecho: () -> Unit) {
+    fun volverAPasos() {
+        if (enVuelo) return
+        enVuelo = true
         viewModelScope.launch {
-            _borrador.value?.let { guardarBorrador(it) }
-            incidencias.aplicar(id) { recorrido, _ ->
-                if (recorrido.terminado) MotorRecorrido.volverAtras(recorrido) else recorrido
+            try {
+                borrador?.let { guardarBorrador(it) }
+                incidencias.aplicar(id) { recorrido, _ ->
+                    if (recorrido.terminado) MotorRecorrido.volverAtras(recorrido) else recorrido
+                }
+                _eventos.send(EventoResumen.VolverAPasos)
+            } finally {
+                enVuelo = false
             }
-            hecho()
         }
     }
 
     /** Datos para el texto compartido: usa lo que hay en pantalla, aunque no esté guardado aún. */
     fun datosResumen(): DatosResumen {
         val e = estado.value
-        val b = _borrador.value
+        val b = borrador
         val abierta = e.abierta && b != null
         return DatosResumen(
             codigo = e.codigo,
@@ -177,7 +194,7 @@ class ResumenViewModel(
     }
 
     override fun onCleared() {
-        val b = _borrador.value
+        val b = borrador
         if (guardadoPendiente && b != null) {
             guardadoPendiente = false
             ambitoApp.launch { incidencias.actualizarDatos(id, b.equipo, b.usuario, b.solucion) }
