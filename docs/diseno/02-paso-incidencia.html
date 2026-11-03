@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=JetBrains+Mono:wght@100..900&display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-primary-fixed": "#001e2c", "secondary-fixed": "#d4e3ff", "inverse-surface": "#e3e2e6", "surface-container": "#1f1f23", "secondary-fixed-dim": "#a4c9ff", "on-secondary-fixed": "#001c39", "surface-dim": "#121316", "inverse-primary": "#00668a", "secondary": "#a4c9ff", "primary-container": "#38bdf8", "secondary-container": "#0267b8", "on-primary-container": "#004965", "background": "#121316", "error-container": "#93000a", "on-error-container": "#ffdad6", "error": "#ffb4ab", "on-secondary-fixed-variant": "#004883", "surface-container-low": "#1b1b1f", "surface-variant": "#343538", "primary-fixed": "#c4e7ff", "on-tertiary-fixed-variant": "#005137", "on-error": "#690005", "on-tertiary-fixed": "#002114", "outline": "#87929a", "surface": "#121316", "on-primary": "#00354a", "tertiary": "#4ee6aa", "surface-container-lowest": "#0d0e11", "on-surface-variant": "#bdc8d1", "tertiary-fixed-dim": "#45dfa4", "primary-fixed-dim": "#7bd0ff", "outline-variant": "#3e484f", "inverse-on-surface": "#2f3034", "surface-container-high": "#292a2d", "on-secondary-container": "#d6e5ff", "on-secondary": "#00315d", "on-tertiary-container": "#004e35", "surface-tint": "#7bd0ff", "tertiary-fixed": "#68fcbf", "on-background": "#e3e2e6", "primary": "#8ed5ff", "surface-bright": "#38393c", "tertiary-container": "#22c990", "on-surface": "#e3e2e6", "on-tertiary": "#003825", "surface-container-highest": "#343538", "on-primary-fixed-variant": "#004c69" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-xl": "2rem", "gutter": "1rem", "space-sm": "0.5rem", "space-xs": "0.25rem", "space-lg": "1.5rem", "margin": "1rem", "space-md": "1rem" }, fontFamily: { "body-md": ["Geist"], "label-lg": ["JetBrains Mono"], "body-lg": ["Geist"], "label-sm": ["JetBrains Mono"], "headline-lg-mobile": ["Geist"], "code-block": ["JetBrains Mono"], "label-md": ["JetBrains Mono"], "display-sm": ["Geist"], "headline-sm": ["Geist"], "headline-lg": ["Geist"], "body-sm": ["Geist"], "title-lg": ["Geist"], "headline-md": ["Geist"] }, fontSize: { "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }], "headline-lg-mobile": ["26px", { "lineHeight": "32px", "fontWeight": "700" }], "code-block": ["13px", { "lineHeight": "18px", "fontWeight": "400" }], "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }], "display-sm": ["36px", { "lineHeight": "44px", "fontWeight": "700" }], "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }], "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }], "headline-md": ["22px", { "lineHeight": "28px", "fontWeight": "600" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface font-body-md text-body-md min-h-screen flex flex-col selection:bg-primary selection:text-on-primary"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-xs min-w-0"><button aria-label="Volver" class="w-12 h-12 flex items-center justify-center text-on-surface hover:text-primary transition-colors flex-shrink-0 -ml-2" onclick="history.back()"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><img alt="Checklist IT Logo" class="h-8 w-auto object-contain flex-shrink-0" src="https://lh3.googleusercontent.com/aida/AEtjO1Vb2IoshbOfU2HHCIZ1uRNE58vVy7FJzLzUdohzishQWHoSfDUzjRpHW4qScM-kQ9MPq0s_XorT6EJAtqeazzFkZvZAlcURFHUaFB_BPiaei_AqVv03UcZlXZCvffZJGpoy_zcRuiY-mmyIJgNe7X63-H2Ycd-HggpYc0i26qcH5TVsdwwY_FrKuBLcKf-mbxcSXs-B-SOpiQKItnrffNIww2gRe9MHvR1G4MWVXfG9"/><div class="flex flex-col min-w-0"><span class="font-label-sm text-label-sm tracking-wider uppercase text-primary font-bold truncate">Checklist IT</span><h1 class="font-title-lg text-title-lg text-on-surface truncate leading-tight">Ejecución De Checklist</h1></div></div><div class="flex items-center gap-space-xs flex-shrink-0"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-safe bg-surface"><div class="flex flex-col w-full pb-32">
+<!-- Status & Incident Meta Header -->
+<section class="px-gutter pt-3 pb-2 bg-surface-container-low flex flex-col gap-2 shadow-sm">
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="inline-block w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-wider font-semibold">INC-84920 · En curso</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">Detección de errores en Windows</h2>
+</div>
+<!-- Quick Index Access Button (48x48dp touch footprint) -->
+<button aria-label="Abrir índice del manual" class="h-12 px-3 rounded-lg bg-surface-container hover:bg-surface-container-high active:bg-surface-container-highest text-secondary flex items-center gap-1.5 transition-colors touch-manipulation flex-shrink-0" id="toggle-index-btn">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">format_list_bulleted</span>
+<span class="font-label-md text-label-md font-bold">Índice (5/16)</span>
+</button>
+</div>
+<!-- Progress Metric & Bar -->
+<div class="flex flex-col gap-1.5 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant font-medium">Progreso del protocolo</span>
+<span class="font-label-md text-label-md text-primary font-bold tracking-tight">Paso 5 de 16 (31%)</span>
+</div>
+<!-- Progress Bar Track -->
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-primary-container rounded-full transition-all duration-300" style="width: 31.25%;"></div>
+</div>
+</div>
+</section>
+<!-- Index Drawer / Flyout (Collapsible) -->
+<div class="hidden px-gutter py-3 bg-surface-container border-b border-surface-container-high transition-all" id="index-drawer">
+<div class="flex items-center justify-between pb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Secuencia de Pasos</span>
+<span class="font-label-sm text-label-sm text-tertiary">1 resuelto · 3 descartados</span>
+</div>
+<div class="grid grid-cols-4 gap-1.5 text-center">
+<div class="py-1.5 rounded bg-surface-container-high text-tertiary font-label-sm text-label-sm font-bold">01 ✓</div>
+<div class="py-1.5 rounded bg-surface-container-high text-tertiary font-label-sm text-label-sm font-bold">02 ✓</div>
+<div class="py-1.5 rounded bg-surface-container-high text-tertiary font-label-sm text-label-sm font-bold">03 ✓</div>
+<div class="py-1.5 rounded bg-surface-container-high text-tertiary font-label-sm text-label-sm font-bold">04 ✓</div>
+<div class="py-1.5 rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold ring-2 ring-primary">05 ⚙</div>
+<div class="py-1.5 rounded bg-surface-container-low text-outline font-label-sm text-label-sm">06</div>
+<div class="py-1.5 rounded bg-surface-container-low text-outline font-label-sm text-label-sm">07</div>
+<div class="py-1.5 rounded bg-surface-container-low text-outline font-label-sm text-label-sm">08</div>
+</div>
+</div>
+<!-- Main Content Body -->
+<div class="px-gutter pt-4 flex flex-col gap-4">
+<!-- Active Step Main Card -->
+<article class="bg-surface-container rounded-xl p-4 shadow-md flex flex-col gap-3.5">
+<!-- Card Pill & Header -->
+<div class="flex items-start justify-between gap-2">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-primary-container/20 text-primary font-label-sm text-label-sm font-bold tracking-wide uppercase">FASE: RED & DIAGNÓSTICO</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">SLA: 00:24m</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-snug">
+            5. Comprobar resolución DNS y latencia de Gateway
+          </h3>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">dns</span>
+</div>
+</div>
+<!-- Actionable Instructions (Bullet points) -->
+<div class="bg-surface-container-low rounded-lg p-3 flex flex-col gap-2">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">check_circle</span>
+<p class="font-body-md text-body-md text-on-surface">
+            Ejecutar flush de caché DNS local para descartar registros obsoletos o erróneos.
+          </p>
+</div>
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">check_circle</span>
+<p class="font-body-md text-body-md text-on-surface">
+            Validar tiempo de respuesta al Gateway predeterminado (<span class="font-label-sm text-label-sm text-tertiary bg-surface-container-highest px-1 py-0.5 rounded">< 2ms en LAN</span>).
+          </p>
+</div>
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary text-[18px] mt-0.5 flex-shrink-0">check_circle</span>
+<p class="font-body-md text-body-md text-on-surface">
+            Comprobar si resuelve dominios internos corporativos (<span class="font-code-block text-code-block text-secondary">corp.local</span>) y externos (<span class="font-code-block text-code-block text-secondary">1.1.1.1</span>).
+          </p>
+</div>
+</div>
+<!-- Interactive Command Snippet 1 -->
+<div class="flex flex-col gap-1.5 pt-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">terminal</span>
+            Consola PowerShell / CMD #1
+          </span>
+<span class="font-label-sm text-label-sm text-outline font-medium">Reinicio de caché</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 flex items-center justify-between gap-3 shadow-inner">
+<div class="min-w-0 flex-1 overflow-x-auto py-1">
+<code class="font-code-block text-code-block text-primary-container font-semibold select-all whitespace-nowrap" id="cmd-1">ipconfig /flushdns</code>
+</div>
+<!-- Big Copy Thumb Button (min 48x48dp) -->
+<button aria-label="Copiar comando ipconfig /flushdns" class="h-12 px-3.5 rounded-lg bg-surface-container-high hover:bg-surface-bright active:bg-primary active:text-on-primary text-on-surface flex items-center justify-center gap-1.5 transition-all flex-shrink-0 touch-manipulation shadow-sm" onclick="copyCommand('cmd-1', this)">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+<span class="font-label-md text-label-md font-bold">Copiar</span>
+</button>
+</div>
+</div>
+<!-- Interactive Command Snippet 2 -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">terminal</span>
+            Consola PowerShell / CMD #2
+          </span>
+<span class="font-label-sm text-label-sm text-outline font-medium">Prueba ICMP LAN</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 flex items-center justify-between gap-3 shadow-inner">
+<div class="min-w-0 flex-1 overflow-x-auto py-1">
+<code class="font-code-block text-code-block text-primary-container font-semibold select-all whitespace-nowrap" id="cmd-2">ping -n 4 192.168.1.1</code>
+</div>
+<!-- Big Copy Thumb Button (min 48x48dp) -->
+<button aria-label="Copiar comando ping" class="h-12 px-3.5 rounded-lg bg-surface-container-high hover:bg-surface-bright active:bg-primary active:text-on-primary text-on-surface flex items-center justify-center gap-1.5 transition-all flex-shrink-0 touch-manipulation shadow-sm" onclick="copyCommand('cmd-2', this)">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+<span class="font-label-md text-label-md font-bold">Copiar</span>
+</button>
+</div>
+</div>
+<!-- Collapsible Step Notes Section -->
+<div class="mt-1 pt-1">
+<button class="w-full h-12 rounded-lg bg-surface-container-low hover:bg-surface-container-high active:bg-surface-container-highest flex items-center justify-between px-3 text-left transition-colors touch-manipulation" id="toggle-notes-btn" onclick="toggleNotes()">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">edit_note</span>
+<span class="font-title-lg text-title-lg text-on-surface">Añadir nota a este paso</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] transition-transform duration-200" id="notes-chevron">expand_more</span>
+</button>
+<div class="mt-2 flex flex-col gap-2" id="notes-container">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="step-note-input">Observaciones registradas en ticket:</label>
+<textarea class="w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md p-3 rounded-lg resize-none focus:outline-none focus:ring-1 focus:ring-primary shadow-inner" id="step-note-input" placeholder="Escribe observaciones técnicas aquí..." rows="3">Gateway responde bien (1ms), pero DNS secundario da timeout intermitente en pruebas nslookup.</textarea>
+<div class="flex justify-end items-center gap-2">
+<span class="font-label-sm text-label-sm text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">cloud_done</span> Guardado automático
+            </span>
+</div>
+</div>
+</div>
+</article>
+<!-- Interactive Variant Toggle: Decision Tree Mode -->
+<div class="bg-surface-container-low rounded-xl p-3 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">alt_route</span>
+<span class="font-title-lg text-title-lg text-on-surface">Paso de decisión lógica</span>
+</div>
+<button class="h-10 px-3 rounded bg-surface-container-high active:bg-surface-container text-primary font-label-md text-label-md font-semibold transition-colors touch-manipulation" id="toggle-variant-btn" onclick="toggleVariant()">
+          Alternar vista
+        </button>
+</div>
+<!-- Decision Card Preview -->
+<div class="bg-surface-container rounded-lg p-3.5 flex flex-col gap-3 shadow-sm" id="decision-preview-box">
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary-container text-[24px] mt-0.5">help</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Bifurcación de Diagnóstico</span>
+<p class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight mt-0.5">
+              ¿Afecta a más de un usuario en el mismo switch de planta?
+            </p>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Determina si la falla se aísla al host físico o requiere escalado a infraestructura de capa 2/3.
+        </p>
+<!-- Colossal 60dp Touch Decision Triggers -->
+<div class="grid grid-cols-2 gap-3 pt-1">
+<button class="h-[60px] rounded-xl bg-error-container/40 active:bg-error-container text-error font-title-lg text-title-lg font-bold flex items-center justify-center gap-2 touch-manipulation transition-all shadow-sm" onclick="handleDecision('SI')">
+<span class="material-symbols-outlined text-[24px]">crisis_alert</span>
+            SÍ (Masivo)
+          </button>
+<button class="h-[60px] rounded-xl bg-surface-container-high hover:bg-surface-bright active:bg-tertiary active:text-on-tertiary text-on-surface font-title-lg text-title-lg font-bold flex items-center justify-center gap-2 touch-manipulation transition-all shadow-sm" onclick="handleDecision('NO')">
+<span class="material-symbols-outlined text-[24px]">person</span>
+            NO (Aislado)
+          </button>
+</div>
+</div>
+</div>
+<!-- Quick Telemetry Glance Card -->
+<div class="bg-surface-container rounded-lg p-3 flex items-center justify-between text-on-surface-variant mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-tertiary">router</span>
+<span class="font-label-md text-label-md">Gateway: <strong class="text-on-surface font-code-block">192.168.1.1</strong></span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-label-sm text-label-sm text-tertiary font-bold">1ms TTL=64</span>
+</div>
+</div>
+</div>
+<!-- Persistent Thumb Zone Bottom Dock (Strict 40% Lower Ergonomics) -->
+<footer class="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-lowest/95 backdrop-blur-md px-margin py-3 pb-safe shadow-[0_-6px_24px_rgba(0,0,0,0.65)]">
+<div class="max-w-md mx-auto flex items-center gap-2">
+<!-- Button 1: Left / Problem Found (Min 52dp height) -->
+<button aria-label="Problema encontrado en el paso actual" class="flex-1 h-[54px] rounded-xl bg-error-container/30 active:bg-error-container text-error flex flex-col items-center justify-center touch-manipulation transition-all shadow-sm" onclick="handleAction('fail')">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">warning</span>
+<span class="font-title-lg text-title-lg font-bold tracking-tight leading-tight">Problema</span>
+</div>
+<span class="font-label-sm text-label-sm text-error/80 leading-none">Detectado</span>
+</button>
+<!-- Button 2: Center / Dismissed & OK (Primary Action, Min 52dp height, Emerald High Contrast) -->
+<button aria-label="Paso completado y descartado sin falla" class="flex-[1.4] h-[54px] rounded-xl bg-tertiary-container hover:bg-tertiary active:opacity-90 text-on-tertiary-container font-headline-sm text-headline-sm font-bold flex items-center justify-center gap-1.5 touch-manipulation transition-all shadow-lg active:scale-95" onclick="handleAction('success')">
+<span>Descartado</span>
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'wght' 700;">check</span>
+</button>
+<!-- Button 3: Right / Skip (Min 52dp height, Neutral container) -->
+<button aria-label="Saltar al siguiente paso sin registrar resultado" class="flex-1 h-[54px] rounded-xl bg-surface-container-high hover:bg-surface-bright active:bg-surface-container-highest text-on-surface flex flex-col items-center justify-center touch-manipulation transition-all shadow-sm" onclick="handleAction('skip')">
+<div class="flex items-center gap-0.5">
+<span class="font-title-lg text-title-lg font-semibold leading-tight">Saltar</span>
+<span class="material-symbols-outlined text-[18px]">fast_forward</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant leading-none">Omitir</span>
+</button>
+</div>
+</footer>
+<!-- Toast Notification Box for Tactile Confirmation -->
+<div class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-inverse-surface text-inverse-on-surface px-4 py-2 rounded-full font-label-md text-label-md flex items-center gap-2 shadow-xl" id="toast-pill">
+<span class="material-symbols-outlined text-[18px] text-tertiary-container">done</span>
+<span id="toast-text">Copiado al portapapeles</span>
+</div>
+</div>
+<script>
+  // Toggle Index Drawer
+  const toggleIndexBtn = document.getElementById('toggle-index-btn');
+  const indexDrawer = document.getElementById('index-drawer');
+  if (toggleIndexBtn && indexDrawer) {
+    toggleIndexBtn.addEventListener('click', () => {
+      indexDrawer.classList.toggle('hidden');
+    });
+  }
+
+  // Toggle Notes Collapsible Section
+  function toggleNotes() {
+    const notes = document.getElementById('notes-container');
+    const chevron = document.getElementById('notes-chevron');
+    if (notes && chevron) {
+      notes.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+  }
+
+  // Toggle Variant Preview
+  function toggleVariant() {
+    const preview = document.getElementById('decision-preview-box');
+    if (preview) {
+      preview.classList.toggle('hidden');
+    }
+  }
+
+  // Tactical Toast Helper
+  function showToast(message) {
+    const toast = document.getElementById('toast-pill');
+    const toastText = document.getElementById('toast-text');
+    if (toast && toastText) {
+      toastText.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1800);
+    }
+  }
+
+  // Clipboard Execution
+  function copyCommand(elementId, btn) {
+    const codeElement = document.getElementById(elementId);
+    if (!codeElement) return;
+    const textToCopy = codeElement.innerText;
+    
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        showToast(`Comando copiado: ${textToCopy}`);
+      }).catch(() => {
+        showToast(`Copiado: ${textToCopy}`);
+      });
+    } else {
+      showToast(`Copiado: ${textToCopy}`);
+    }
+
+    // Button visual feedback
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `<span class="material-symbols-outlined text-[18px] text-tertiary">check</span><span class="font-label-md text-label-md text-tertiary font-bold">¡Listo!</span>`;
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+    }, 1200);
+  }
+
+  // Bottom Thumb Dock Actions
+  function handleAction(type) {
+    if (type === 'fail') {
+      showToast('⚠️ Paso 5 marcado con anomalía. Creando reporte...');
+    } else if (type === 'success') {
+      showToast('✓ Paso 5 verificado y descartado con éxito.');
+    } else if (type === 'skip') {
+      showToast('⏭️ Paso 5 omitido. Avanzando a Paso 6...');
+    }
+  }
+
+  // Decision Tree Choice
+  function handleDecision(choice) {
+    if (choice === 'SI') {
+      showToast('Ruta seleccionada: Incidencia en Infraestructura / Switch');
+    } else {
+      showToast('Ruta seleccionada: Falla local en adaptador de host');
+    }
+  }
+</script></main></body></html>
