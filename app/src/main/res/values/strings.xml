@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Checklist Soporte IT</string>
+    <string name="marca">Checklist IT</string>
+
+    <!-- Navegación -->
+    <string name="nav_inicio">Inicio</string>
+    <string name="nav_incidencia">Incidencia</string>
+    <string name="nav_historial">Historial</string>
+    <string name="cd_volver">Volver</string>
+    <string name="cd_paso_anterior">Paso anterior</string>
+    <string name="cd_salir_incidencia">Salir al inicio (el progreso se guarda)</string>
+    <string name="cd_tema">Cambiar tema</string>
+    <string name="cd_mas_opciones">Más opciones</string>
+
+    <!-- Tema -->
+    <string name="tema_sistema">Según el sistema</string>
+    <string name="tema_oscuro">Oscuro</string>
+    <string name="tema_claro">Claro</string>
+
+    <!-- Comunes -->
+    <string name="etiqueta_equipo">Equipo</string>
+    <string name="etiqueta_usuario">Usuario</string>
+    <string name="etiqueta_fecha">Fecha</string>
+    <string name="etiqueta_duracion">Duración</string>
+    <string name="etiqueta_codigo">Código</string>
+    <string name="etiqueta_manual">Manual</string>
+    <string name="etiqueta_estado">Estado</string>
+    <string name="etiqueta_nota">Nota</string>
+    <string name="sin_dato">—</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="empezar">Empezar</string>
+    <string name="descartar">Descartar</string>
+    <string name="borrar">Borrar</string>
+    <string name="cargando">Cargando…</string>
+    <string name="progreso_paso">Paso %1$d de %2$d</string>
+    <string name="progreso_porcentaje">%1$d %% completado</string>
+    <string name="volver_inicio">Volver al inicio</string>
+    <plurals name="pasos_count">
+        <item quantity="one">%d paso</item>
+        <item quantity="other">%d pasos</item>
+    </plurals>
+
+    <!-- Estados de incidencia -->
+    <string name="estado_en_curso">En curso</string>
+    <string name="estado_resuelta">Resuelta</string>
+    <string name="estado_escalada">Escalada</string>
+
+    <!-- Estados de paso -->
+    <string name="estado_paso_pendiente">Pendiente</string>
+    <string name="estado_paso_actual">Paso actual</string>
+    <string name="estado_paso_descartado">Descartado</string>
+    <string name="estado_paso_problema">Problema</string>
+    <string name="estado_paso_saltado">Saltado</string>
+    <string name="estado_paso_decidido">Respondido</string>
+
+    <!-- Inicio -->
+    <string name="inicio_titulo">Inicio</string>
+    <string name="inicio_contenido_provisional">Contenido provisional de ejemplo. Sustitúyelo por los manuales oficiales en assets/manuales.json.</string>
+    <string name="inicio_pendiente_cierre">Pendiente de cierre</string>
+    <string name="inicio_manual_activo">Manual activo</string>
+    <string name="inicio_ultimo_paso">Último paso completado</string>
+    <string name="inicio_continuar">Continuar incidencia</string>
+    <string name="inicio_ir_resumen">Ir al resumen</string>
+    <string name="inicio_nuevo_manual">Iniciar nuevo manual</string>
+    <plurals name="inicio_disponibles">
+        <item quantity="one">%d disponible</item>
+        <item quantity="other">%d disponibles</item>
+    </plurals>
+    <string name="inicio_nueva_incidencia">Nueva incidencia</string>
+    <string name="inicio_registro_reciente">Registro reciente</string>
+    <plurals name="inicio_cerradas_mes">
+        <item quantity="one">%d este mes</item>
+        <item quantity="other">%d este mes</item>
+    </plurals>
+    <string name="inicio_cerrada_hace">Cerrada %1$s</string>
+    <string name="inicio_ver_historial">Ver historial completo</string>
+    <string name="inicio_sin_historial">Aún no hay incidencias cerradas.</string>
+    <string name="error_cargar_manuales">No se pudieron cargar los manuales: %1$s</string>
+
+    <!-- Diálogos de inicio -->
+    <string name="dialogo_nueva_titulo">Nueva incidencia</string>
+    <string name="dialogo_nueva_equipo">Equipo (nombre o hostname)</string>
+    <string name="dialogo_nueva_usuario">Usuario afectado</string>
+    <string name="dialogo_nueva_opcional">Puedes dejarlos vacíos y completarlos en el resumen.</string>
+    <string name="dialogo_en_curso_titulo">Hay una incidencia en curso</string>
+    <string name="dialogo_en_curso_texto">La incidencia %1$s (%2$s) no está cerrada. Si empiezas otra, se descartará con todo su progreso.</string>
+    <string name="dialogo_en_curso_continuar">Continuar la actual</string>
+    <string name="dialogo_en_curso_descartar">Descartar y empezar</string>
+    <string name="dialogo_descartar_titulo">¿Descartar la incidencia?</string>
+    <string name="dialogo_descartar_texto">Se borrará %1$s con todo su progreso. No se puede deshacer.</string>
+
+    <!-- Modo incidencia -->
+    <string name="incidencia_codigo_en_curso">%1$s · En curso</string>
+    <string name="incidencia_indice">Índice (%1$d/%2$d)</string>
+    <string name="cd_abrir_indice">Abrir el índice del manual</string>
+    <string name="incidencia_progreso">Progreso</string>
+    <string name="incidencia_progreso_valor">Paso %1$d de %2$d (%3$d %%)</string>
+    <string name="incidencia_decision">Paso de decisión</string>
+    <string name="incidencia_marcado_antes">Marcado anteriormente: %1$s</string>
+    <string name="incidencia_respondido_antes">Respondido anteriormente: %1$s</string>
+    <string name="comando_copiar">Copiar</string>
+    <string name="cd_copiar_comando">Copiar comando: %1$s</string>
+    <string name="comando_copiado">Copiado: %1$s</string>
+    <string name="nota_anadir">Añadir nota a este paso</string>
+    <string name="nota_editar">Nota de este paso</string>
+    <string name="nota_hint">Escribe observaciones técnicas aquí…</string>
+    <string name="nota_guardado">Guardado automático</string>
+    <string name="resultado_problema">Problema</string>
+    <string name="resultado_problema_sub">Detectado</string>
+    <string name="resultado_descartado">Descartado</string>
+    <string name="resultado_saltar">Saltar</string>
+    <string name="resultado_saltar_sub">Omitir</string>
+    <string name="cd_resultado_problema">Problema encontrado en este paso</string>
+    <string name="cd_resultado_descartado">Paso comprobado y descartado</string>
+    <string name="cd_resultado_saltar">Saltar este paso sin comprobarlo</string>
+    <string name="dialogo_problema_titulo">Problema encontrado</string>
+    <string name="dialogo_problema_texto">¿Quieres seguir con el siguiente paso o ir al resumen para cerrar la incidencia? Si no lo has hecho, añade una nota con lo que has visto.</string>
+    <string name="dialogo_problema_seguir">Seguir diagnosticando</string>
+    <string name="dialogo_problema_resumen">Ir al resumen</string>
+    <string name="error_incidencia_no_encontrada">Esta incidencia ya no existe.</string>
+    <string name="error_manual_no_disponible">El manual de esta incidencia ya no está disponible en la app.</string>
+    <string name="error_paso_no_disponible">El paso guardado ya no existe en el manual. Elige otro desde el índice.</string>
+
+    <!-- Índice -->
+    <string name="indice_titulo">Índice del manual</string>
+    <string name="filtro_todos">Todos (%1$d)</string>
+    <string name="filtro_problemas">Problemas (%1$d)</string>
+    <string name="filtro_descartados">Descartados (%1$d)</string>
+    <string name="filtro_saltados">Saltados (%1$d)</string>
+    <string name="filtro_pendientes">Pendientes (%1$d)</string>
+    <string name="indice_vacio_titulo">Sin pasos en este filtro</string>
+    <string name="indice_vacio_texto">Elige otro filtro para ver el resto de pasos.</string>
+    <string name="indice_continuar">Continuar en el paso actual (%1$d)</string>
+    <string name="indice_ir_resumen">Ir al resumen</string>
+
+    <!-- Resumen -->
+    <string name="resumen_titulo">Resumen</string>
+    <string name="resumen_evaluados">%1$d de %2$d pasos evaluados</string>
+    <string name="resumen_intervencion">Resumen de la intervención</string>
+    <string name="resumen_en_curso_texto">Revisa los datos, describe la solución y cierra la incidencia.</string>
+    <string name="resumen_cerrada_texto">Cerrada el %1$s.</string>
+    <string name="resumen_datos">Datos de la incidencia</string>
+    <string name="resumen_diagnostico">Diagnóstico</string>
+    <string name="resumen_descartados">Descartados</string>
+    <string name="resumen_problemas">Problemas</string>
+    <string name="resumen_saltados">Saltados</string>
+    <string name="resumen_problemas_registrados">Problemas registrados (%1$d)</string>
+    <string name="resumen_pasos_realizados">Pasos realizados</string>
+    <string name="resumen_sin_pasos">No se ha marcado ningún paso.</string>
+    <string name="resumen_solucion">Solución aplicada</string>
+    <string name="resumen_solucion_hint">Describe qué se ha hecho para resolverla o por qué se escala…</string>
+    <string name="resumen_guardar_cerrar">Guardar y cerrar incidencia</string>
+    <string name="resumen_compartir">Compartir resumen</string>
+    <string name="resumen_volver_pasos">Volver a los pasos</string>
+    <string name="resumen_borrar">Borrar del historial</string>
+    <string name="resumen_cerrada_ok">Incidencia %1$s cerrada</string>
+    <string name="dialogo_borrar_titulo">¿Borrar del historial?</string>
+    <string name="dialogo_borrar_texto">Se eliminará %1$s. No se puede deshacer.</string>
+
+    <!-- Texto compartido -->
+    <string name="compartir_titulo">INCIDENCIA</string>
+    <string name="compartir_pasos">Pasos realizados</string>
+    <string name="compartir_sin_pasos">(ningún paso marcado)</string>
+    <string name="compartir_resultado_descartado">Descartado</string>
+    <string name="compartir_resultado_problema">PROBLEMA</string>
+    <string name="compartir_resultado_saltado">Saltado</string>
+    <string name="compartir_resultado_decision">Decisión</string>
+    <string name="compartir_asunto">Incidencia %1$s · %2$s</string>
+    <string name="compartir_elegir">Compartir resumen con…</string>
+
+    <!-- Historial -->
+    <string name="historial_titulo">Historial</string>
+    <string name="historial_subtitulo">Historial de intervenciones</string>
+    <string name="historial_total">Total</string>
+    <string name="historial_buscar">Buscar por equipo, usuario o manual…</string>
+    <string name="cd_limpiar_busqueda">Limpiar búsqueda</string>
+    <string name="filtro_todas">Todas</string>
+    <string name="filtro_resueltas_corto">Resueltas</string>
+    <string name="filtro_escaladas_corto">Escaladas</string>
+    <string name="historial_hoy">Hoy</string>
+    <string name="historial_ayer">Ayer</string>
+    <plurals name="historial_problemas">
+        <item quantity="one">%d problema</item>
+        <item quantity="other">%d problemas</item>
+    </plurals>
+    <string name="historial_sin_equipo">Sin equipo</string>
+    <string name="historial_solucion">Solución aplicada</string>
+    <string name="historial_motivo_escalado">Motivo de escalado</string>
+    <string name="historial_vacio_titulo">Aún no hay incidencias</string>
+    <string name="historial_vacio_texto">Las incidencias cerradas aparecerán aquí.</string>
+    <string name="historial_sin_resultados_titulo">Sin resultados</string>
+    <string name="historial_sin_resultados_texto">No hay incidencias con ese criterio.</string>
+    <string name="historial_restaurar">Restaurar filtros</string>
+</resources>

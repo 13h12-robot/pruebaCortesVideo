@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo_arranque">#FF121316</color>
+    <color name="icono_fondo">#FF121316</color>
+    <color name="icono_primario">#FF38BDF8</color>
+    <color name="icono_check">#FF4EE6AA</color>
+</resources>
