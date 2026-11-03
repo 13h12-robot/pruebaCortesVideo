@@ -1,0 +1,607 @@
+{
+  "version": 1,
+  "provisional": true,
+  "manuales": [
+    {
+      "id": "detectar-errores",
+      "titulo": "Detectar errores",
+      "descripcion": "Árbol de descarte para errores en equipos Windows del dominio, Google Workspace, Chrome y Office.",
+      "icono": "terminal",
+      "duracionEstimada": "~15 min",
+      "pasos": [
+        {
+          "id": "reproducir-error",
+          "tipo": "accion",
+          "titulo": "Reproducir y acotar el error",
+          "categoria": "Triaje",
+          "detalle": [
+            "Pide al usuario que te enseñe el error tal y como le aparece.",
+            "Anota el mensaje exacto, el código de error y la hora aproximada.",
+            "Pregunta qué estaba haciendo y desde cuándo ocurre.",
+            "Haz una foto o captura del mensaje para adjuntarla a la incidencia."
+          ]
+        },
+        {
+          "id": "varios-usuarios",
+          "tipo": "decision",
+          "titulo": "¿Afecta a varios usuarios?",
+          "categoria": "Alcance",
+          "detalle": [
+            "Pregunta a compañeros del mismo departamento o planta si les pasa lo mismo.",
+            "Si es un servicio común (correo, Drive, impresora, red) puede ser una incidencia general."
+          ],
+          "opciones": [
+            { "texto": "Sí, a varios usuarios", "siguientePasoId": "incidencia-general" },
+            { "texto": "No, solo a este usuario", "siguientePasoId": "reiniciar-equipo" }
+          ]
+        },
+        {
+          "id": "incidencia-general",
+          "tipo": "accion",
+          "titulo": "Comprobar si es una incidencia general",
+          "categoria": "Alcance",
+          "detalle": [
+            "Consulta el estado de Google Workspace desde el móvil con datos.",
+            "Comprueba la conexión de la planta: switch, punto de acceso Wi-Fi y router.",
+            "Prueba a resolver el dominio y a llegar a la puerta de enlace desde un equipo afectado.",
+            "Si se confirma, avisa a sistemas o al proveedor y comunica el alcance a los usuarios."
+          ],
+          "comandos": [
+            { "etiqueta": "Estado de Google Workspace", "texto": "https://www.google.com/appsstatus/dashboard/" },
+            { "etiqueta": "Puerta de enlace y DNS", "texto": "ipconfig /all" },
+            { "etiqueta": "Salida a Internet", "texto": "ping -n 4 8.8.8.8" }
+          ],
+          "siguientePasoId": "verificar-solucion"
+        },
+        {
+          "id": "reiniciar-equipo",
+          "tipo": "accion",
+          "titulo": "Comprobar cuándo se reinició el equipo",
+          "categoria": "Básico",
+          "detalle": [
+            "Con el inicio rápido de Windows, 'Apagar' no reinicia de verdad: comprueba el tiempo de arranque.",
+            "Si lleva días encendido o hay actualizaciones pendientes, reinicia y vuelve a probar."
+          ],
+          "comandos": [
+            { "etiqueta": "Último arranque (CMD)", "texto": "systeminfo | find \"Tiempo de arranque del sistema\"" },
+            { "etiqueta": "Último arranque (PowerShell)", "texto": "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime" },
+            { "etiqueta": "Reiniciar ahora", "texto": "shutdown /r /t 0" }
+          ]
+        },
+        {
+          "id": "red-equipo",
+          "tipo": "accion",
+          "titulo": "Comprobar la red del equipo",
+          "categoria": "Red",
+          "detalle": [
+            "Verifica que tiene IP del rango de la oficina (no 169.254.x.x) y la puerta de enlace correcta.",
+            "Comprueba que resuelve el dominio de Active Directory y nombres externos.",
+            "Si hay problemas de DNS, vacía la caché y renueva la IP."
+          ],
+          "comandos": [
+            { "etiqueta": "Configuración IP", "texto": "ipconfig /all" },
+            { "etiqueta": "Resolver el dominio AD", "texto": "nslookup %USERDNSDOMAIN%" },
+            { "etiqueta": "Vaciar caché DNS", "texto": "ipconfig /flushdns" },
+            { "etiqueta": "Renovar IP", "texto": "ipconfig /release && ipconfig /renew" },
+            { "etiqueta": "Probar puerto HTTPS", "texto": "Test-NetConnection google.com -Port 443" }
+          ]
+        },
+        {
+          "id": "dominio-ad",
+          "tipo": "accion",
+          "titulo": "Comprobar la relación con el dominio",
+          "categoria": "Active Directory",
+          "detalle": [
+            "Errores como 'la relación de confianza entre esta estación y el dominio principal' indican canal seguro roto.",
+            "Comprueba que el usuario no está bloqueado ni con la contraseña caducada.",
+            "Fuerza la aplicación de directivas y revisa cuáles se aplican."
+          ],
+          "comandos": [
+            { "etiqueta": "Verificar canal seguro", "texto": "Test-ComputerSecureChannel -Verbose" },
+            { "etiqueta": "Controlador de dominio", "texto": "nltest /dsgetdc:%USERDNSDOMAIN%" },
+            { "etiqueta": "Grupos del usuario", "texto": "whoami /groups" },
+            { "etiqueta": "Aplicar directivas", "texto": "gpupdate /force" },
+            { "etiqueta": "Directivas aplicadas", "texto": "gpresult /r" }
+          ]
+        },
+        {
+          "id": "donde-falla",
+          "tipo": "decision",
+          "titulo": "¿Dónde se produce el error?",
+          "categoria": "Aplicación",
+          "detalle": [
+            "Elige la zona en la que aparece el problema para seguir la rama correspondiente."
+          ],
+          "opciones": [
+            { "texto": "Chrome o Google Workspace", "siguientePasoId": "chrome-navegador" },
+            { "texto": "Office (Word, Excel, Outlook)", "siguientePasoId": "office-modo-seguro" },
+            { "texto": "Impresión", "siguientePasoId": "impresion-cola" },
+            { "texto": "Windows en general (cuelgues, pantallazos)", "siguientePasoId": "visor-eventos" }
+          ]
+        },
+        {
+          "id": "chrome-navegador",
+          "tipo": "accion",
+          "titulo": "Descartar problemas de Chrome",
+          "categoria": "Chrome",
+          "detalle": [
+            "Prueba en una ventana de incógnito: si funciona, el problema está en extensiones, caché o cookies.",
+            "Desactiva las extensiones una a una.",
+            "Borra caché y cookies del último día o solo del sitio afectado.",
+            "Comprueba que Chrome está actualizado y revisa las políticas aplicadas por la empresa."
+          ],
+          "comandos": [
+            { "etiqueta": "Extensiones", "texto": "chrome://extensions" },
+            { "etiqueta": "Borrar datos de navegación", "texto": "chrome://settings/clearBrowserData" },
+            { "etiqueta": "Políticas aplicadas", "texto": "chrome://policy" },
+            { "etiqueta": "Versión y actualización", "texto": "chrome://settings/help" }
+          ]
+        },
+        {
+          "id": "workspace-cuenta",
+          "tipo": "accion",
+          "titulo": "Revisar la sesión de Google Workspace",
+          "categoria": "Google Workspace",
+          "detalle": [
+            "Comprueba que la cuenta activa es la corporativa y no una personal (avatar arriba a la derecha).",
+            "Cierra la sesión de Google y vuelve a entrar.",
+            "Si usa Google Drive para escritorio, comprueba que está sincronizado o reinícialo."
+          ],
+          "comandos": [
+            { "etiqueta": "Cuentas de Google en Chrome", "texto": "chrome://settings/people" },
+            { "etiqueta": "Reiniciar Drive para escritorio", "texto": "taskkill /im GoogleDriveFS.exe /f" }
+          ],
+          "siguientePasoId": "otro-perfil"
+        },
+        {
+          "id": "office-modo-seguro",
+          "tipo": "accion",
+          "titulo": "Abrir Office en modo seguro",
+          "categoria": "Office",
+          "detalle": [
+            "Si en modo seguro funciona, desactiva los complementos (Archivo > Opciones > Complementos).",
+            "Si persiste, haz una reparación rápida de Office desde Programas y características.",
+            "En Outlook, prueba también a restablecer el panel de navegación."
+          ],
+          "comandos": [
+            { "etiqueta": "Outlook en modo seguro", "texto": "outlook.exe /safe" },
+            { "etiqueta": "Word en modo seguro", "texto": "winword.exe /safe" },
+            { "etiqueta": "Excel en modo seguro", "texto": "excel.exe /safe" },
+            { "etiqueta": "Restablecer panel de Outlook", "texto": "outlook.exe /resetnavpane" },
+            { "etiqueta": "Programas y características", "texto": "appwiz.cpl" }
+          ],
+          "siguientePasoId": "otro-perfil"
+        },
+        {
+          "id": "impresion-cola",
+          "tipo": "accion",
+          "titulo": "Revisar la cola de impresión",
+          "categoria": "Impresión",
+          "detalle": [
+            "Comprueba que la impresora está encendida, con papel y sin errores en su panel.",
+            "Vacía los trabajos atascados y reinicia el servicio de cola de impresión.",
+            "Verifica que la impresora está asignada y es la predeterminada correcta."
+          ],
+          "comandos": [
+            { "etiqueta": "Reiniciar cola (CMD admin)", "texto": "net stop spooler && net start spooler" },
+            { "etiqueta": "Trabajos en cola", "texto": "Get-Printer | Get-PrintJob" },
+            { "etiqueta": "Impresoras instaladas", "texto": "Get-Printer | Select-Object Name, PortName, PrinterStatus" }
+          ],
+          "siguientePasoId": "otro-perfil"
+        },
+        {
+          "id": "visor-eventos",
+          "tipo": "accion",
+          "titulo": "Revisar el visor de eventos",
+          "categoria": "Windows",
+          "detalle": [
+            "Filtra los registros Sistema y Aplicación por Crítico y Error a la hora del fallo.",
+            "Kernel-Power 41: apagado inesperado (alimentación, cuelgue).",
+            "BugCheck 1001: pantallazo azul; anota el código de detención.",
+            "Application Error 1000: aplicación que se cierra; anota el módulo con fallo.",
+            "El monitor de confiabilidad muestra el historial de fallos por días."
+          ],
+          "comandos": [
+            { "etiqueta": "Visor de eventos", "texto": "eventvwr.msc" },
+            { "etiqueta": "Monitor de confiabilidad", "texto": "perfmon /rel" },
+            { "etiqueta": "Últimos errores del sistema", "texto": "Get-WinEvent -FilterHashtable @{LogName='System'; Level=1,2} -MaxEvents 20 | Format-Table TimeCreated, Id, ProviderName -AutoSize" }
+          ]
+        },
+        {
+          "id": "otro-perfil",
+          "tipo": "decision",
+          "titulo": "¿Con otro perfil de usuario funciona?",
+          "categoria": "Perfil",
+          "detalle": [
+            "Inicia sesión en el mismo equipo con tu usuario técnico o uno de pruebas.",
+            "Repite la acción que provoca el error."
+          ],
+          "opciones": [
+            { "texto": "Sí, con otro perfil funciona", "siguientePasoId": "reparar-perfil" },
+            { "texto": "No, también falla", "siguientePasoId": "actualizacion-reciente" }
+          ]
+        },
+        {
+          "id": "actualizacion-reciente",
+          "tipo": "decision",
+          "titulo": "¿Empezó a fallar tras una actualización reciente?",
+          "categoria": "Actualizaciones",
+          "detalle": [
+            "Compara la fecha del primer fallo con las últimas actualizaciones de Windows, Office y Chrome.",
+            "Pregunta si se ha instalado algún programa o controlador nuevo."
+          ],
+          "comandos": [
+            { "etiqueta": "Últimas actualizaciones", "texto": "Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5" },
+            { "etiqueta": "Historial de Windows Update", "texto": "ms-settings:windowsupdate-history" }
+          ],
+          "opciones": [
+            { "texto": "Sí, coincide con una actualización", "siguientePasoId": "revertir-actualizacion" },
+            { "texto": "No o no lo sé", "siguientePasoId": "integridad-sistema" }
+          ]
+        },
+        {
+          "id": "revertir-actualizacion",
+          "tipo": "accion",
+          "titulo": "Revertir la actualización",
+          "categoria": "Actualizaciones",
+          "detalle": [
+            "Consulta con sistemas antes de desinstalar una actualización de seguridad.",
+            "Desinstala la KB sospechosa o vuelve al controlador anterior desde el Administrador de dispositivos.",
+            "Pausa las actualizaciones hasta que haya una corrección."
+          ],
+          "comandos": [
+            { "etiqueta": "Desinstalar una KB", "texto": "wusa /uninstall /kb:NUMERO" },
+            { "etiqueta": "Administrador de dispositivos", "texto": "devmgmt.msc" }
+          ],
+          "siguientePasoId": "verificar-solucion"
+        },
+        {
+          "id": "integridad-sistema",
+          "tipo": "accion",
+          "titulo": "Comprobar la integridad de Windows",
+          "categoria": "Windows",
+          "detalle": [
+            "Ejecuta los comandos en una consola como administrador; pueden tardar varios minutos.",
+            "Si SFC encuentra archivos que no puede reparar, ejecuta DISM y luego SFC de nuevo."
+          ],
+          "comandos": [
+            { "etiqueta": "Comprobar archivos del sistema", "texto": "sfc /scannow" },
+            { "etiqueta": "Reparar la imagen de Windows", "texto": "DISM /Online /Cleanup-Image /RestoreHealth" },
+            { "etiqueta": "Analizar el disco", "texto": "chkdsk C: /scan" }
+          ]
+        },
+        {
+          "id": "hardware",
+          "tipo": "accion",
+          "titulo": "Descartar fallo de hardware",
+          "categoria": "Hardware",
+          "detalle": [
+            "Revisa el estado del disco: cualquier valor distinto de 'Healthy' es motivo de sustitución.",
+            "Si hay pantallazos aleatorios, programa un diagnóstico de memoria.",
+            "Comprueba cables, cargador, base y periféricos; prueba con otros si es posible."
+          ],
+          "comandos": [
+            { "etiqueta": "Estado del disco", "texto": "Get-PhysicalDisk | Select-Object FriendlyName, MediaType, HealthStatus" },
+            { "etiqueta": "Diagnóstico de memoria", "texto": "mdsched.exe" }
+          ],
+          "siguientePasoId": "verificar-solucion"
+        },
+        {
+          "id": "reparar-perfil",
+          "tipo": "accion",
+          "titulo": "Reparar el perfil del usuario",
+          "categoria": "Perfil",
+          "detalle": [
+            "El problema está en el perfil de Windows del usuario, no en el equipo.",
+            "Borra las credenciales guardadas de Office y Google en el Administrador de credenciales.",
+            "Vacía la carpeta temporal del usuario y recrea el perfil de Chrome o de Outlook afectado.",
+            "Como último recurso, haz copia de seguridad y recrea el perfil de Windows."
+          ],
+          "comandos": [
+            { "etiqueta": "Administrador de credenciales", "texto": "control keymgr.dll" },
+            { "etiqueta": "Carpeta temporal", "texto": "%TEMP%" },
+            { "etiqueta": "Perfiles de Outlook", "texto": "control mlcfg32.cpl" }
+          ]
+        },
+        {
+          "id": "verificar-solucion",
+          "tipo": "decision",
+          "titulo": "¿Se ha resuelto la incidencia?",
+          "categoria": "Cierre",
+          "detalle": [
+            "Pide al usuario que repita la acción que fallaba y que confirme que funciona."
+          ],
+          "opciones": [
+            { "texto": "Sí, el usuario confirma que funciona", "siguientePasoId": "fin" },
+            { "texto": "No, hay que escalar", "siguientePasoId": "escalar" }
+          ]
+        },
+        {
+          "id": "escalar",
+          "tipo": "accion",
+          "titulo": "Preparar el escalado",
+          "categoria": "Escalado",
+          "detalle": [
+            "Recoge el nombre del equipo, el usuario, capturas y los eventos relevantes.",
+            "Exporta el informe de directivas y la información del sistema.",
+            "Indica en la nota qué se ha probado y el resultado; el resumen de esta app sirve como informe."
+          ],
+          "comandos": [
+            { "etiqueta": "Información del sistema", "texto": "msinfo32" },
+            { "etiqueta": "Informe de directivas", "texto": "gpresult /h %USERPROFILE%\\Desktop\\gpresult.html" },
+            { "etiqueta": "Nombre del equipo", "texto": "hostname" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "optimizar-rendimiento",
+      "titulo": "Optimizar rendimiento",
+      "descripcion": "Lentitud del equipo: recursos, arranque, disco, caché de aplicaciones y actualizaciones.",
+      "icono": "speed",
+      "duracionEstimada": "~20 min",
+      "pasos": [
+        {
+          "id": "sintoma-lentitud",
+          "tipo": "accion",
+          "titulo": "Concretar el síntoma de lentitud",
+          "categoria": "Triaje",
+          "detalle": [
+            "Pregunta cuándo va lento: al arrancar, todo el rato o solo con una aplicación.",
+            "Pregunta desde cuándo y si coincide con algún cambio (programa nuevo, actualización, traslado).",
+            "Anota el modelo del equipo y su antigüedad aproximada."
+          ]
+        },
+        {
+          "id": "tiempo-encendido",
+          "tipo": "accion",
+          "titulo": "Comprobar el tiempo encendido",
+          "categoria": "Básico",
+          "detalle": [
+            "Un equipo con días sin reiniciar acumula memoria ocupada y actualizaciones a medias.",
+            "Reinicia (no 'Apagar') antes de seguir si lleva más de un día encendido."
+          ],
+          "comandos": [
+            { "etiqueta": "Último arranque", "texto": "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime" },
+            { "etiqueta": "Reiniciar ahora", "texto": "shutdown /r /t 0" }
+          ]
+        },
+        {
+          "id": "administrador-tareas",
+          "tipo": "accion",
+          "titulo": "Revisar el consumo de recursos",
+          "categoria": "Recursos",
+          "detalle": [
+            "Abre el Administrador de tareas y ordena por CPU, Memoria y Disco.",
+            "Espera un minuto tras el arranque: al inicio es normal un pico de uso.",
+            "El Monitor de recursos da más detalle de qué proceso usa el disco."
+          ],
+          "comandos": [
+            { "etiqueta": "Administrador de tareas", "texto": "taskmgr" },
+            { "etiqueta": "Monitor de recursos", "texto": "resmon" }
+          ]
+        },
+        {
+          "id": "recurso-saturado",
+          "tipo": "decision",
+          "titulo": "¿Qué recurso está saturado?",
+          "categoria": "Recursos",
+          "detalle": [
+            "Elige el recurso que está de forma sostenida por encima del 80-90 %."
+          ],
+          "opciones": [
+            { "texto": "CPU", "siguientePasoId": "procesos-cpu" },
+            { "texto": "Memoria RAM", "siguientePasoId": "memoria-ram" },
+            { "texto": "Disco al 100 %", "siguientePasoId": "disco-uso" },
+            { "texto": "Ninguno destaca", "siguientePasoId": "programas-inicio" }
+          ]
+        },
+        {
+          "id": "procesos-cpu",
+          "tipo": "accion",
+          "titulo": "Identificar el proceso que consume CPU",
+          "categoria": "Recursos",
+          "detalle": [
+            "Si es el antivirus o Windows Update, puede ser temporal: espera a que termine.",
+            "Si es Chrome, abre su propio administrador de tareas (Mayús+Esc) para ver qué pestaña o extensión es.",
+            "Si es un programa desconocido, anótalo para el análisis antimalware."
+          ],
+          "comandos": [
+            { "etiqueta": "Procesos con más CPU", "texto": "Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Name, CPU, Id" }
+          ],
+          "siguientePasoId": "programas-inicio"
+        },
+        {
+          "id": "memoria-ram",
+          "tipo": "accion",
+          "titulo": "Reducir el uso de memoria",
+          "categoria": "Recursos",
+          "detalle": [
+            "Comprueba cuánta RAM tiene el equipo: con menos de 8 GB es fácil saturarlo.",
+            "Activa el ahorro de memoria de Chrome y cierra pestañas que no se usen.",
+            "Revisa si Outlook u otra aplicación ocupa memoria de forma anómala."
+          ],
+          "comandos": [
+            { "etiqueta": "Memoria instalada", "texto": "systeminfo | find \"Memoria física total\"" },
+            { "etiqueta": "Rendimiento de Chrome", "texto": "chrome://settings/performance" }
+          ],
+          "siguientePasoId": "programas-inicio"
+        },
+        {
+          "id": "disco-uso",
+          "tipo": "accion",
+          "titulo": "Investigar el disco al 100 %",
+          "categoria": "Disco",
+          "detalle": [
+            "Mira en el Monitor de recursos qué proceso escribe o lee más.",
+            "Causas habituales: Windows Search indexando, sincronización de Drive u OneDrive, antivirus.",
+            "En discos mecánicos (HDD) el disco al 100 % es frecuente: valora cambiarlo por SSD."
+          ],
+          "comandos": [
+            { "etiqueta": "Tipo y estado del disco", "texto": "Get-PhysicalDisk | Select-Object FriendlyName, MediaType, HealthStatus" },
+            { "etiqueta": "Monitor de recursos", "texto": "resmon" }
+          ],
+          "siguientePasoId": "espacio-disco"
+        },
+        {
+          "id": "programas-inicio",
+          "tipo": "accion",
+          "titulo": "Desactivar programas de inicio innecesarios",
+          "categoria": "Arranque",
+          "detalle": [
+            "En el Administrador de tareas > Aplicaciones de arranque, desactiva lo que tenga impacto alto y no sea necesario.",
+            "No desactives el antivirus ni los agentes de gestión de la empresa.",
+            "Revisa también la carpeta de inicio del usuario."
+          ],
+          "comandos": [
+            { "etiqueta": "Carpeta de inicio del usuario", "texto": "shell:startup" },
+            { "etiqueta": "Aplicaciones de arranque", "texto": "ms-settings:startupapps" }
+          ]
+        },
+        {
+          "id": "espacio-disco",
+          "tipo": "accion",
+          "titulo": "Comprobar el espacio libre en disco",
+          "categoria": "Disco",
+          "detalle": [
+            "Con menos de un 15 % libre en C: el rendimiento cae claramente.",
+            "Revisa Descargas, Escritorio y la Papelera del usuario."
+          ],
+          "comandos": [
+            { "etiqueta": "Espacio libre en C:", "texto": "Get-PSDrive C | Select-Object Used, Free" },
+            { "etiqueta": "Configuración de almacenamiento", "texto": "ms-settings:storagesense" }
+          ]
+        },
+        {
+          "id": "limpieza-temporales",
+          "tipo": "accion",
+          "titulo": "Limpiar archivos temporales",
+          "categoria": "Limpieza",
+          "detalle": [
+            "Cierra las aplicaciones del usuario antes de borrar temporales.",
+            "Usa el Liberador de espacio, incluyendo archivos del sistema si tienes permisos.",
+            "Activa el Sensor de almacenamiento para que se limpie solo."
+          ],
+          "comandos": [
+            { "etiqueta": "Liberador de espacio", "texto": "cleanmgr /d C:" },
+            { "etiqueta": "Borrar temporales del usuario", "texto": "del /q /f /s %TEMP%\\*" }
+          ]
+        },
+        {
+          "id": "cache-chrome",
+          "tipo": "accion",
+          "titulo": "Optimizar Chrome",
+          "categoria": "Chrome",
+          "detalle": [
+            "Borra imágenes y archivos en caché.",
+            "Desinstala extensiones que no se usen.",
+            "Activa el ahorro de memoria y comprueba que Chrome está actualizado."
+          ],
+          "comandos": [
+            { "etiqueta": "Borrar datos de navegación", "texto": "chrome://settings/clearBrowserData" },
+            { "etiqueta": "Extensiones", "texto": "chrome://extensions" },
+            { "etiqueta": "Rendimiento", "texto": "chrome://settings/performance" }
+          ]
+        },
+        {
+          "id": "office-cache",
+          "tipo": "accion",
+          "titulo": "Optimizar Office",
+          "categoria": "Office",
+          "detalle": [
+            "Desactiva los complementos de Office que no se usen (Archivo > Opciones > Complementos).",
+            "Vacía la caché de documentos de Office si los archivos tardan en abrir.",
+            "Comprueba que Office está actualizado (Archivo > Cuenta > Opciones de actualización)."
+          ],
+          "comandos": [
+            { "etiqueta": "Caché de documentos de Office", "texto": "%LOCALAPPDATA%\\Microsoft\\Office\\16.0\\OfficeFileCache" }
+          ]
+        },
+        {
+          "id": "drive-escritorio",
+          "tipo": "accion",
+          "titulo": "Revisar Google Drive para escritorio",
+          "categoria": "Google Workspace",
+          "detalle": [
+            "Si está sincronizando muchos archivos, el disco y la red se saturan: deja que termine o pausa la sincronización.",
+            "Usa 'Transmitir archivos' en lugar de 'Duplicar' en equipos con poco disco.",
+            "Comprueba el tamaño de la caché local de Drive."
+          ],
+          "comandos": [
+            { "etiqueta": "Caché de Drive", "texto": "%LOCALAPPDATA%\\Google\\DriveFS" }
+          ]
+        },
+        {
+          "id": "actualizaciones-pendientes",
+          "tipo": "accion",
+          "titulo": "Instalar actualizaciones pendientes",
+          "categoria": "Actualizaciones",
+          "detalle": [
+            "Instala las actualizaciones de Windows y reinicia si lo pide.",
+            "Actualiza los controladores de gráficos y chipset desde la herramienta del fabricante.",
+            "Fuerza la aplicación de directivas del dominio."
+          ],
+          "comandos": [
+            { "etiqueta": "Windows Update", "texto": "ms-settings:windowsupdate" },
+            { "etiqueta": "Aplicar directivas", "texto": "gpupdate /force" }
+          ]
+        },
+        {
+          "id": "analisis-malware",
+          "tipo": "accion",
+          "titulo": "Analizar en busca de malware",
+          "categoria": "Seguridad",
+          "detalle": [
+            "Lanza un análisis rápido con Microsoft Defender (o el antivirus corporativo).",
+            "Si detecta algo, aísla el equipo de la red y avisa a sistemas."
+          ],
+          "comandos": [
+            { "etiqueta": "Análisis rápido (PowerShell admin)", "texto": "Start-MpScan -ScanType QuickScan" },
+            { "etiqueta": "Amenazas detectadas", "texto": "Get-MpThreatDetection" }
+          ]
+        },
+        {
+          "id": "plan-energia",
+          "tipo": "accion",
+          "titulo": "Revisar el plan de energía",
+          "categoria": "Energía",
+          "detalle": [
+            "Un plan de ahorro de energía limita la CPU: usa 'Equilibrado'.",
+            "En portátiles, comprueba que el cargador es el original y que no va en modo ahorro de batería."
+          ],
+          "comandos": [
+            { "etiqueta": "Planes de energía", "texto": "powercfg /list" },
+            { "etiqueta": "Activar plan Equilibrado", "texto": "powercfg /setactive SCHEME_BALANCED" }
+          ]
+        },
+        {
+          "id": "mejora-notable",
+          "tipo": "decision",
+          "titulo": "¿Ha mejorado el rendimiento?",
+          "categoria": "Cierre",
+          "detalle": [
+            "Reinicia el equipo y pide al usuario que trabaje unos minutos con normalidad."
+          ],
+          "opciones": [
+            { "texto": "Sí, el usuario nota mejora", "siguientePasoId": "fin" },
+            { "texto": "No, sigue lento", "siguientePasoId": "hardware-limitado" }
+          ]
+        },
+        {
+          "id": "hardware-limitado",
+          "tipo": "accion",
+          "titulo": "Valorar ampliación o sustitución",
+          "categoria": "Escalado",
+          "detalle": [
+            "Si tiene menos de 8 GB de RAM, disco mecánico o más de 5 años, propón ampliación o renovación.",
+            "Recoge la ficha del equipo para justificarlo y escala la incidencia."
+          ],
+          "comandos": [
+            { "etiqueta": "Información del sistema", "texto": "msinfo32" },
+            { "etiqueta": "Modelo y número de serie", "texto": "Get-CimInstance Win32_BIOS | Select-Object Manufacturer, SerialNumber" }
+          ]
+        }
+      ]
+    }
+  ]
+}
