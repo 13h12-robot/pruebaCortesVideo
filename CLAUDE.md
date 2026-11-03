@@ -5,6 +5,8 @@ móvil, un árbol de descarte al atender incidencias informáticas (Windows en d
 Google Workspace, Chrome, Office). 100 % offline: no declara ningún permiso, tampoco INTERNET.
 
 - Diseño de referencia: `docs/diseno/*.html` (Stitch). Paleta oscura copiada en `ui/tema/Color.kt`.
+- Fuentes incluidas en `res/font`: Geist y Geist Mono (OFL, `docs/licencias/OFL-Geist.txt`). El diseño usa
+  JetBrains Mono, pero solo se distribuye en TTF desde GitHub; Geist Mono es su sustituta.
 - Contenido: `app/src/main/assets/manuales.json`. **Ahora mismo es provisional** (`"provisional": true`);
   la fuente de verdad será `docs/manuales.md` cuando esté disponible.
 
