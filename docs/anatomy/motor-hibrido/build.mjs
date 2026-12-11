@@ -60,7 +60,8 @@ const D_VALVE = Math.hypot(D.rk.pad[0] - D.rk.pivot[0], tipZ - D.rk.pivot[1]);
 
 const fitPoints = [
   ...k.boxCorners(BASE, BASE.z - BASE.h - 6, BASE.z),
-  [-80, -106, 222], [118, -106, 222], [118, -92, 200],
+  [-80, -106, 222], [118, -106, 222], [118, -92, 200], [-80, -130, 222], [118, -130, 222],
+  [-X_END, -24, COVER.top + 56], [X_END, -24, COVER.top + 56], [X_END + 4, -14, 248],
   [X_END + 20, 0, 0], [X_END + 26, -40, 177.5],
   [-X_END, 0, COVER.top + 9], [X_END, 0, COVER.top + 9], [X_END + 4, -14, 214],
 ];
@@ -151,6 +152,16 @@ const halfRing = (xc, r, n = 28) => Array.from({ length: n + 1 }, (_, i) => {
 });
 const halfCylZ = (xc, r, z, h) => k.extrude(halfRing(xc, r), z, h, P, { convex: true });
 
+// Despiece: cada conjunto sale en su dirección real de desmontaje. La tapa va dentro de
+// la culata, así que su desplazamiento se suma al de ella.
+const PIEZAS = {
+  tapa: { move: [0, 0, 22], label: "tapa de balancines" },
+  colector: { move: [0, -24, 0], label: "colector de admisión" },
+  culata: { move: [0, 0, 34], label: "culata con la distribución" },
+  carter: { move: [0, 0, -12], label: "cárter de aceite" },
+};
+const ORDEN_DESPIECE = ["tapa", "colector", "culata", "carter"];
+const ride = (name, svg) => `<g data-ride="${name}">${svg}</g>`;
 const BACK = [];
 const FRONT = [];
 const DEFS = [];
@@ -278,7 +289,7 @@ function pan() {
 }
 
 // ---------- bloque ----------
-const openBlock = (xc) => [[xc - R, DECK + ROOF], [xc - R, BAY.top], [xc - BAY.half, BAY.top], [xc - BAY.half, BLOCK.z0], [xc + BAY.half, BLOCK.z0], [xc + BAY.half, BAY.top], [xc + R, BAY.top], [xc + R, DECK + ROOF]];
+const openBlock = (xc) => [[xc - R, DECK], [xc - R, BAY.top], [xc - BAY.half, BAY.top], [xc - BAY.half, BLOCK.z0], [xc + BAY.half, BLOCK.z0], [xc + BAY.half, BAY.top], [xc + R, BAY.top], [xc + R, DECK]];
 
 function cavity(c) {
   const xc = c.x;
@@ -301,16 +312,7 @@ function cavity(c) {
   };
   out.push(topFace(shelf(xc - R, xc - BAY.half), BAY.top, { tone: "faint" }));
   // cilindro (mitad trasera) y cámara de combustión hasta el techo en caballete
-  const roofTop = (a) => DECK + ROOF * (1 + Math.sin(a));
-  out.push(`<g class="iso-solid mh-bore" data-seamless><path class="iso-fill" d="${pth(cut(openBlock(xc)))}"/>${bore(xc, 0, R, BAY.top, roofTop)}</g>`);
-  out.push(Ln(pth(Array.from({ length: 41 }, (_, i) => {
-    const a = Math.PI + (Math.PI * i) / 40;
-    return [xc + R * Math.cos(a), R * Math.sin(a), roofTop(a)];
-  }).filter((p) => true), false), { tone: "faint" }));
-  out.push(Ln(pth(Array.from({ length: 41 }, (_, i) => {
-    const a = Math.PI + (Math.PI * i) / 40;
-    return [xc + R * Math.cos(a), R * Math.sin(a), DECK];
-  }), false), { tone: "faint" }));
+  out.push(`<g class="iso-solid mh-bore" data-seamless><path class="iso-fill" d="${pth(cut(openBlock(xc)))}"/>${bore(xc, 0, R, BAY.top, () => DECK)}</g>`);
   return `<g clip-path="url(#${id})" class="mh-cav" data-cav="${c.n}">${out.join("")}</g>`;
 }
 
@@ -364,7 +366,6 @@ function block() {
     out.push(dynSolid(`webB-${c.n}`, DYN.web(xc + 6, xc + 16, pa, C0)));
     const crown = M.corona(pa, C0);
     out.push(`<g data-piston="${c.n}" transform="${k.translateAlong(P, [0, 0, crown - DECK])}">${piston(c)}</g>`);
-    for (const dx of [-9.5, 9.5]) out.push(`<g data-valve="${c.n}" data-x="${xc + dx}">${valveHead(xc + dx)}</g>`);
     out.push(`<path class="mh-gas" data-gas="${c.n}" d=""/>`);
     const next = sorted[i + 1];
     if (next) {
@@ -378,10 +379,40 @@ function block() {
   // junta de culata
   const gx = [-X_END, ...sorted.flatMap((c) => [c.x - R, c.x + R]), X_END];
   for (let i = 0; i < gx.length; i += 2) out.push(cutFace(rect(gx[i], gx[i + 1], DECK, DECK + 0.8), { tone: "lo" }));
+  // cara superior del bloque (se ve al levantar la culata): junta con los taladros de los cilindros
+  const deck = [[-X_END, BLOCK.y], [X_END, BLOCK.y], [X_END, 0]];
+  for (const c of [...sorted].reverse()) for (let i = 0; i <= 24; i++) {
+    const a = (Math.PI * i) / 24;
+    deck.push([c.x + R * Math.cos(a), -R * Math.sin(a)]);
+  }
+  deck.push([-X_END, 0]);
+  const boltRings = [];
+  for (const x of JOURNALS) boltRings.push(Array.from({ length: 12 }, (_, i) => [x + 2.2 * Math.cos((i / 12) * TAU), -34 + 2.2 * Math.sin((i / 12) * TAU), DECK + 0.8]));
+  out.push(face(deck.map(([x, y]) => [x, y, DECK + 0.8]), { normal: [0, 0, 1], tone: "mid", holes: boltRings, inner: Ln(sorted.map((c) => pth(Array.from({ length: 25 }, (_, i) => {
+    const a = Math.PI + (Math.PI * i) / 24;
+    return [c.x + (R + 2.4) * Math.cos(a), (R + 2.4) * Math.sin(a), DECK + 0.8];
+  }), false)).join(""), { tone: "faint" }) }));
   return out.join("");
 }
 
 // ---------- culata ----------
+function chambers() {
+  // fondo de la cámara (cilindro hasta el techo en caballete) y cabezas de válvula: van con la culata
+  const out = [];
+  const roofTop = (a) => DECK + ROOF * (1 + Math.sin(a));
+  for (const c of [...CILINDROS].sort((a, b) => a.x - b.x)) {
+    const xc = c.x;
+    const id = `mh-cam-${c.n}`;
+    DEFS.push(`<clipPath id="${id}"><path d="${pth(cut(rect(xc - R, xc + R, DECK, DECK + ROOF)))}"/></clipPath>`);
+    out.push(`<g clip-path="url(#${id})" class="mh-cav"><g class="iso-solid mh-bore" data-seamless><path class="iso-fill" d="${pth(cut(rect(xc - R, xc + R, DECK, DECK + ROOF)))}"/>${bore(xc, 0, R, DECK, roofTop)}</g>${Ln(pth(Array.from({ length: 41 }, (_, i) => {
+      const a = Math.PI + (Math.PI * i) / 40;
+      return [xc + R * Math.cos(a), R * Math.sin(a), roofTop(a)];
+    }), false), { tone: "faint" })}</g>`);
+    for (const dx of [-9.5, 9.5]) out.push(`<g data-valve="${c.n}" data-x="${xc + dx}">${valveHead(xc + dx)}</g>`);
+  }
+  return out.join("");
+}
+
 const headNotch = (xc) => [[xc - R, DECK], [xc - R, DECK + ROOF], [xc - 3.5, DECK + ROOF], [xc - 3.5, DECK + 21], [xc - 7, DECK + 21], [xc - 7, HEAD.floor], [xc + 7, HEAD.floor], [xc + 7, DECK + 21], [xc + 3.5, DECK + 21], [xc + 3.5, DECK + ROOF], [xc + R, DECK + ROOF], [xc + R, DECK]];
 
 function headLower() {
@@ -415,8 +446,10 @@ const VALLEY = { x0: -X_END + HEAD.wall, x1: X_END - HEAD.wall, back: HEAD.y + H
 
 function valleyBack() {
   const out = [];
-  out.push(face([[VALLEY.x0, VALLEY.back, HEAD.floor], [VALLEY.x1, VALLEY.back, HEAD.floor], [VALLEY.x1, VALLEY.back, COVER.top - COVER.plate], [VALLEY.x0, VALLEY.back, COVER.top - COVER.plate]], { normal: [0, 1, 0], tone: "faint", inner: Ln(pth([[VALLEY.x0, VALLEY.back, HEAD.top], [VALLEY.x1, VALLEY.back, HEAD.top]], false), { tone: "lo" }) }));
-  out.push(face([[VALLEY.x0, VALLEY.back, HEAD.floor], [VALLEY.x0, 0, HEAD.floor], [VALLEY.x0, 0, COVER.top - COVER.plate], [VALLEY.x0, VALLEY.back, COVER.top - COVER.plate]], { normal: [1, 0, 0], tone: "faint" }));
+  out.push(ride("tapa", face([[VALLEY.x0, VALLEY.back, HEAD.top], [VALLEY.x1, VALLEY.back, HEAD.top], [VALLEY.x1, VALLEY.back, COVER.top - COVER.plate], [VALLEY.x0, VALLEY.back, COVER.top - COVER.plate]], { normal: [0, 1, 0], tone: "faint" })));
+  out.push(topFace([[-X_END, HEAD.y], [X_END, HEAD.y], [X_END, VALLEY.back], [-X_END, VALLEY.back]], HEAD.top, { tone: "mid" }));
+  out.push(face([[VALLEY.x0, VALLEY.back, HEAD.floor], [VALLEY.x1, VALLEY.back, HEAD.floor], [VALLEY.x1, VALLEY.back, HEAD.top], [VALLEY.x0, VALLEY.back, HEAD.top]], { normal: [0, 1, 0], tone: "faint" }));
+  out.push(face([[VALLEY.x0, VALLEY.back, HEAD.floor], [VALLEY.x0, 0, HEAD.floor], [VALLEY.x0, 0, HEAD.top], [VALLEY.x0, VALLEY.back, HEAD.top]], { normal: [1, 0, 0], tone: "faint" }));
   const floorHoles = [];
   for (const c of CILINDROS) for (const dx of [-15, 15]) floorHoles.push(Array.from({ length: 14 }, (_, i) => [c.x + dx + 1.8 * Math.cos((i / 14) * TAU), -48 + 1.8 * Math.sin((i / 14) * TAU)]));
   out.push(topFace([[VALLEY.x0, VALLEY.back], [VALLEY.x1, VALLEY.back], [VALLEY.x1, 0], [VALLEY.x0, 0]], HEAD.floor, { tone: "lo", holes: floorHoles.map((h) => h.map(([x, y]) => [x, y, HEAD.floor])) }));
@@ -510,8 +543,8 @@ function valley() {
   // paredes de los extremos (cortadas)
   for (const [x0, x1] of [[-X_END, VALLEY.x0], [VALLEY.x1, X_END]]) {
     out.push(cutFace(rect(x0, x1, HEAD.floor, HEAD.top), { tone: "mid" }));
-    out.push(topFace([[x0, COVER.cut], [x1, COVER.cut], [x1, 0], [x0, 0]], HEAD.top, { tone: "mid" }));
-    out.push(face([[x0, COVER.cut, HEAD.top], [x1, COVER.cut, HEAD.top], [x1, COVER.cut, COVER.top], [x0, COVER.cut, COVER.top]], { normal: [0, 1, 0], tone: "mid" }));
+    out.push(topFace([[x0, VALLEY.back], [x1, VALLEY.back], [x1, 0], [x0, 0]], HEAD.top, { tone: "mid" }));
+    out.push(ride("tapa", face([[x0, COVER.cut, HEAD.top], [x1, COVER.cut, HEAD.top], [x1, COVER.cut, COVER.top], [x0, COVER.cut, COVER.top]], { normal: [0, 1, 0], tone: "mid" })));
   }
   return out.join("");
 }
@@ -525,13 +558,15 @@ function cover() {
   const ribs = [-34, -46].map((y) => pth([[-X_END, y, COVER.top], [X_END, y, COVER.top]], false)).join("");
   const bolts = [];
   for (const x of [-84, -44, 0, 44, 84]) bolts.push([x, HEAD.y + 6, COVER.top]);
-  out.push(face(topPts, { normal: [0, 0, 1], tone: "mid", inner: Ln(ribs, { tone: "faint" }) }));
-  out.push(Dots(bolts, { size: 0.55 }));
+  const plate = [];
+  plate.push(face(topPts, { normal: [0, 0, 1], tone: "mid", inner: Ln(ribs, { tone: "faint" }) }));
+  plate.push(Dots(bolts, { size: 0.55 }));
   // tapón de llenado de aceite
-  out.push(S(k.cylinder(-44, -40, 7, COVER.top, 3, P, 32, 0.4), { tone: "mid", inner: Ln(k.knurl(-44, -40, 7, COVER.top, COVER.top + 3, 40, P), { tone: "lo" }) }));
-  out.push(Ln(k.lineOnTop([-48, -40], [-40, -40], COVER.top + 3, P), { tone: "mid" }));
+  plate.push(S(k.cylinder(-44, -40, 7, COVER.top, 3, P, 32, 0.4), { tone: "mid", inner: Ln(k.knurl(-44, -40, 7, COVER.top, COVER.top + 3, 40, P), { tone: "lo" }) }));
+  plate.push(Ln(k.lineOnTop([-48, -40], [-40, -40], COVER.top + 3, P), { tone: "mid" }));
   // sección de la chapa superior, recortada más atrás para ver el árbol de levas
-  out.push(face([[-X_END, COVER.cut, COVER.top - COVER.plate], [X_END, COVER.cut, COVER.top - COVER.plate], [X_END, COVER.cut, COVER.top], [-X_END, COVER.cut, COVER.top]], { normal: [0, 1, 0], tone: "mid" }));
+  plate.push(face([[-X_END, COVER.cut, COVER.top - COVER.plate], [X_END, COVER.cut, COVER.top - COVER.plate], [X_END, COVER.cut, COVER.top], [-X_END, COVER.cut, COVER.top]], { normal: [0, 1, 0], tone: "mid" }));
+  out.push(ride("tapa", plate.join("")));
   // cabezas de bobina (partidas) con su conector detrás
   for (const xc of notches) {
     const ring = [[xc - 8.5, 0], [xc - 8.5, -8], [xc - 6.5, -10], [xc + 6.5, -10], [xc + 8.5, -8], [xc + 8.5, 0]];
@@ -546,9 +581,7 @@ function cover() {
 function endFaces() {
   const out = [];
   out.push(xFace([[BLOCK.y, BLOCK.z0], [0, BLOCK.z0], [0, DECK], [BLOCK.y, DECK]], X_END, { tone: "mid" }));
-  out.push(xFace([[HEAD.y, DECK], [0, DECK], [0, HEAD.top], [HEAD.y, HEAD.top]], X_END, { tone: "mid" }));
-  out.push(xFace([[HEAD.y, HEAD.top], [COVER.cut, HEAD.top], [COVER.cut, COVER.top], [HEAD.y + 2, COVER.top]], X_END, { tone: "mid" }));
-  out.push(Ln(pth([[X_END, BLOCK.y, DECK], [X_END, 0, DECK]], false) + pth([[X_END, HEAD.y, HEAD.top], [X_END, 0, HEAD.top]], false), { tone: "lo" }));
+  out.push(ride("culata", xFace([[HEAD.y, DECK], [0, DECK], [0, HEAD.top], [HEAD.y, HEAD.top]], X_END, { tone: "mid" }) + ride("tapa", xFace([[HEAD.y, HEAD.top], [COVER.cut, HEAD.top], [COVER.cut, COVER.top], [HEAD.y + 2, COVER.top]], X_END, { tone: "mid" }))));
   // tapa de la cadena de distribución
   const poly = clipHalf(G.hullOf([...circle2(0, 0, 25, 40), ...circle2(CAM.y, CAM.z, 24, 40), ...circle2(-34, 60, 18, 24)]));
   const tc = prismX(poly, X_END, X_END + 4);
@@ -594,16 +627,18 @@ function timingFront() {
   out.push(`<g transform="${m}"><g data-damper transform="rotate(0)">${marks.join("")}</g></g>`);
   // marca fija de puesta a punto en la tapa
   out.push(Ln(pth([[X_END + 4, 0, 19], [X_END + 4, 0, 24]], false), { tone: "mid" }));
+  const head = [];
+  const outFront = out;
   // VVT: alojamiento del variador de admisión; el 2.0 lleva motor eléctrico (VVT-iE)
   const Fv = G.frameOf([X_END + 4, CAM.y, CAM.z], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
-  out.push(S(G.solidOf([[0, 15], [3, 15], [4.5, 13, 1], [5.5, 10, 1]], Fv, P), { tone: "mid" }));
-  out.push(k.dotsSvg(G.dotsOf(Fv, 3, 13.2, 4, P, { all: true, phase: 0.3 }), { size: 0.5 }));
+  head.push(S(G.solidOf([[0, 15], [3, 15], [4.5, 13, 1], [5.5, 10, 1]], Fv, P), { tone: "mid" }));
+  head.push(k.dotsSvg(G.dotsOf(Fv, 3, 13.2, 4, P, { all: true, phase: 0.3 }), { size: 0.5 }));
   const motor = [];
   motor.push(S(G.disc(5.5, 8, 11.5, Fv, P), { tone: "mid" }));
   motor.push(S(G.disc(8, 21, 10, Fv, P), { tone: "hi", crease: "lo", inner: k.fadedSvg(G.ribsOf(Fv, 9.5, 19.5, 10, 28, P, { fade: [0.1, 0.55] }), { tone: "faint" }) + Ln(G.arcOf(Fv, 9.5, 10, P) + G.arcOf(Fv, 19.5, 10, P), { tone: "faint" }) }));
   motor.push(S(G.disc(21, 22.2, 7, Fv, P), { tone: "mid" }));
   motor.push(S(prismX([[CAM.y - 4, CAM.z + 9.6], [CAM.y + 4, CAM.z + 9.6], [CAM.y + 4, CAM.z + 15], [CAM.y - 4, CAM.z + 15]], X_END + 13, X_END + 21), { tone: "mid" }));
-  out.push(`<g data-vvt-motor>${motor.join("")}</g>`);
+  head.push(`<g data-vvt-motor>${motor.join("")}</g>`);
   // nervio de la tapa de distribución, de la punta del cigüeñal al variador
   out.push(S(prismX([[-21.5, 27], [-17.5, 27], [-17.5, 152], [-21.5, 152]], X_END + 4, X_END + 5.4), { tone: "mid" }));
   out.push(S(prismX([[-44, 70], [-40.5, 70], [-36, 150], [-39.5, 150]], X_END + 4, X_END + 5.4), { tone: "mid" }));
@@ -612,31 +647,32 @@ function timingFront() {
   out.push(S(G.disc(0, 1.6, 5.4, Fk, P), { tone: "mid" }));
   out.push(S(G.solidOf([[1.6, 3.6], [8, 3.6], [8, 2.6], [9, 2.6]], Fk, P), { tone: "mid" }));
   out.push(S(prismX([[-32, -11], [-24, -11], [-24, -6], [-32, -6]], X_END + 5.6, X_END + 11), { tone: "mid" }));
+  outFront.push(ride("culata", head.join("")));
   // electroválvula de aceite del variador de escape (OCV) y sensor del árbol de levas
+  const parts = [];
   const Fo = G.frameOf([X_END + 4, -30, 140], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
-  out.push(S(G.disc(0, 1.8, 7, Fo, P), { tone: "mid" }));
-  out.push(k.dotsSvg([at([X_END + 5.8, -36, 140]), at([X_END + 5.8, -24, 140])], { size: 0.5 }));
-  out.push(S(G.solidOf([[1.8, 4.6], [11, 4.6], [11, 3.4], [12.5, 3.4]], Fo, P), { tone: "mid", inner: Ln(G.arcOf(Fo, 6, 4.6, P), { tone: "faint" }) }));
-  out.push(S(prismX([[-34, 144.6], [-26, 144.6], [-26, 150], [-34, 150]], X_END + 7, X_END + 13), { tone: "mid" }));
+  parts.push(S(G.disc(0, 1.8, 7, Fo, P), { tone: "mid" }));
+  parts.push(k.dotsSvg([at([X_END + 5.8, -36, 140]), at([X_END + 5.8, -24, 140])], { size: 0.5 }));
+  parts.push(S(G.solidOf([[1.8, 4.6], [11, 4.6], [11, 3.4], [12.5, 3.4]], Fo, P), { tone: "mid", inner: Ln(G.arcOf(Fo, 6, 4.6, P), { tone: "faint" }) }));
+  parts.push(S(prismX([[-34, 144.6], [-26, 144.6], [-26, 150], [-34, 150]], X_END + 7, X_END + 13), { tone: "mid" }));
   const Fs = G.frameOf([X_END, -52, 158], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
-  out.push(S(G.disc(0, 1.6, 4.6, Fs, P), { tone: "mid" }));
-  out.push(S(G.solidOf([[1.6, 3], [7, 3], [7, 2.2], [8, 2.2]], Fs, P), { tone: "mid" }));
-  out.push(S(prismX([[-56, 161], [-48, 161], [-48, 166], [-56, 166]], X_END + 2, X_END + 7), { tone: "mid" }));
+  parts.push(S(G.disc(0, 1.6, 4.6, Fs, P), { tone: "mid" }));
+  parts.push(S(G.solidOf([[1.6, 3], [7, 3], [7, 2.2], [8, 2.2]], Fs, P), { tone: "mid" }));
+  parts.push(S(prismX([[-56, 161], [-48, 161], [-48, 166], [-56, 166]], X_END + 2, X_END + 7), { tone: "mid" }));
   // orejeta de izado
-  out.push(S(prismX([[-26, 186], [-10, 186], [-12, 212], [-24, 212]], X_END + 4, X_END + 6), { tone: "mid", inner: Ln(G.circleOf(G.frameOf([X_END + 6, -18, 204], [1, 0, 0], [0, 1, 0], [0, 0, 1]), 0, 3.4, P), { tone: "mid" }) }));
-  out.push(Dots([[X_END + 6, -22, 191], [X_END + 6, -14, 191]], { size: 0.55 }));
+  parts.push(S(prismX([[-26, 186], [-10, 186], [-12, 212], [-24, 212]], X_END + 4, X_END + 6), { tone: "mid", inner: Ln(G.circleOf(G.frameOf([X_END + 6, -18, 204], [1, 0, 0], [0, 1, 0], [0, 0, 1]), 0, 3.4, P), { tone: "mid" }) }));
+  parts.push(Dots([[X_END + 6, -22, 191], [X_END + 6, -14, 191]], { size: 0.55 }));
+  out.push(ride("culata", parts.join("")));
   return out.join("");
 }
 
 // ---------- escena ----------
 put(stand());
 put(pedestal(-1));
-put(intake());
-put(pan());
+put(ride("colector", intake()));
+put(ride("carter", pan()));
 put(block());
-put(headLower());
-put(valley());
-put(cover());
+put(ride("culata", chambers() + headLower() + valley() + cover()));
 put(endFaces());
 FRONT.push(timingFront());
 FRONT.push(pedestal(1));
@@ -693,6 +729,8 @@ const DATA = {
   dValve: D_VALVE,
   motores: M.MOTORES,
   cycle0: CYCLE0,
+  piezas: PIEZAS,
+  ordenDespiece: ORDEN_DESPIECE,
 };
 
 const strip = (src) => src.replace(/^import .*$/gm, "").replace(/^export /gm, "");
@@ -722,7 +760,7 @@ const specs = `<div class="mh-specs" aria-live="off">${[
 const body = k.plateHtml({
   fig: "Fig 1",
   title: "Motor híbrido de 4 cilindros",
-  hint: "Arrastra para girar · 1 / 2 cambia de motor",
+  hint: "Arrastra para girar · 1 / 2 motor · D despiece",
   readout: "",
   keys: [
     { mark: "lit", label: "Pistón del cilindro que está en expansión" },
@@ -730,10 +768,10 @@ const body = k.plateHtml({
     { mark: "flat", label: "Árbol de levas de admisión: media vuelta por cada vuelta del cigüeñal" },
   ],
   caption: "",
-  body: `<div class="mh-stage" tabindex="0" role="group" aria-roledescription="figura interactiva" aria-label="Motor híbrido de 4 cilindros. Flechas: girar el cigüeñal. Espacio: pausa. 1 y 2: cambiar entre el 1.8 y el 2.0.">${backSvg}<canvas class="mh-layer mh-gl" aria-hidden="true"></canvas>${frontSvg}</div><div class="mh-switch" role="group" aria-label="Motor"><button type="button" data-motor="1.8" aria-pressed="false">1.8 Hybrid · 2ZR-FXE</button><button type="button" data-motor="2.0" aria-pressed="true">2.0 Hybrid Dynamic Force · M20A-FXS</button></div>${specs}<p class="mh-sr" aria-live="polite" data-live></p>`,
+  body: `<div class="mh-stage" tabindex="0" role="group" aria-roledescription="figura interactiva" aria-label="Motor híbrido de 4 cilindros. Flechas: girar el cigüeñal. Espacio: pausa. 1 y 2: cambiar entre el 1.8 y el 2.0. D: desmontar y montar.">${backSvg}<canvas class="mh-layer mh-gl" aria-hidden="true"></canvas>${frontSvg}</div><div class="mh-switch" role="group" aria-label="Motor"><button type="button" data-motor="1.8" aria-pressed="false">1.8 Hybrid · 2ZR-FXE</button><button type="button" data-motor="2.0" aria-pressed="true">2.0 Hybrid Dynamic Force · M20A-FXS</button><button type="button" data-apart aria-pressed="false">Despiece</button></div>${specs}<p class="mh-sr" aria-live="polite" data-live></p>`,
 });
 
-const CAPTION = `Los dos motores tienen el mismo diámetro, 80,5 mm; el 2.0 alarga la carrera de 88,3 a 97,6 mm (manivela más larga y biela más corta), sube la compresión de 13,0:1 a 14,0:1 y añade inyección directa D-4S, que se ve como un chorro en el cilindro durante la admisión. Los dos funcionan en ciclo Atkinson: la válvula de admisión cierra ${M.ATKINSON_DPMI}° después del punto muerto inferior y devuelve parte de la mezcla, así que el motor expande más de lo que comprime. El corte quita la mitad delantera del motor (con el lado de escape); las piezas que se mueven se dejan enteras. Animación a cámara lenta: un ciclo completo (dos vueltas) en 6 s; a 2.000 rpm el motor lo hace en 0,06 s. Datos del motor térmico: 1.8, 72 kW (98 CV) a 5.200 rpm y 142 Nm; 2.0, 112 kW (152 CV) a 6.000 rpm y 190 Nm; rendimiento térmico máximo del 40 % y el 41 %.`;
+const CAPTION = `Los dos motores tienen el mismo diámetro, 80,5 mm; el 2.0 alarga la carrera de 88,3 a 97,6 mm (manivela más larga y biela más corta), sube la compresión de 13,0:1 a 14,0:1 y añade inyección directa D-4S, que se ve como un chorro en el cilindro durante la admisión. Los dos funcionan en ciclo Atkinson: la válvula de admisión cierra ${M.ATKINSON_DPMI}° después del punto muerto inferior y devuelve parte de la mezcla, así que el motor expande más de lo que comprime. El corte quita la mitad delantera del motor (con el lado de escape); las piezas que se mueven se dejan enteras. Animación a cámara lenta: un ciclo completo (dos vueltas) en 6 s; a 2.000 rpm el motor lo hace en 0,06 s. Datos del motor térmico (el 2.0 en el Corolla europeo; otras versiones dan 107 kW): 1.8, 72 kW (98 CV) a 5.200 rpm y 142 Nm; 2.0, 112 kW (152 CV) a 6.000 rpm y 190 Nm; rendimiento térmico máximo según Toyota del 40 % y el 41 %. Pulsa Despiece (o D) para separar la tapa, el colector, la culata y el cárter.`;
 
 const html = k.pageHtml({ title: "Motor híbrido de 4 cilindros", theme, width: 720, body: `<style>${CSS}</style>${body.replace('<figcaption class="iso-legend">', '<figcaption class="iso-legend">').replace("</figcaption>", `<span class="iso-caption">${CAPTION}</span></figcaption>`)}`, script }).replace('<html lang="en">', '<html lang="es">');
 

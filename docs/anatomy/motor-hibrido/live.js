@@ -42,6 +42,58 @@ const damper = front.querySelector("[data-damper]");
 const vvt = front.querySelector("[data-vvt-motor]");
 const codeText = q("[data-code]");
 const buttons = [...document.querySelectorAll("[data-motor]")];
+const apartButton = document.querySelector("[data-apart]");
+// ---------- despiece: un muelle por conjunto, escalonados ----------
+const SPRING = { stagger: 0.07, stiffness: 64, damping: 14.2 };
+const ASM = D.ordenDespiece.map((name) => ({
+  name,
+  move: D.piezas[name].move,
+  els: [...stage.querySelectorAll(`[data-ride="${name}"]`)],
+  x: 0,
+  v: 0,
+  target: 0,
+  pending: null,
+}));
+let apart = false;
+let asmClock = 0;
+function setApart(next) {
+  apart = next;
+  if (apartButton) apartButton.setAttribute("aria-pressed", String(apart));
+  const order = apart ? ASM : [...ASM].reverse();
+  const changing = order.filter((a) => (a.pending ? a.pending.value : a.target) !== (apart ? 1 : 0));
+  changing.forEach((a, i) => (a.pending = { value: apart ? 1 : 0, at: asmClock + i * SPRING.stagger }));
+  if (live) live.textContent = apart ? "Desmontado: tapa, colector, culata y cárter separados." : "Montado.";
+  kick();
+}
+function stepAssemblies(dt, calm) {
+  asmClock += dt;
+  let moving = false;
+  for (const a of ASM) {
+    if (a.pending && asmClock >= a.pending.at) {
+      a.target = a.pending.value;
+      a.pending = null;
+    }
+    if (a.pending) moving = true;
+    if (calm) {
+      a.x = a.target;
+      a.v = 0;
+    } else {
+      for (let i = 0; i < 4; i++) {
+        const h = dt / 4;
+        a.v += (SPRING.stiffness * (a.target - a.x) - SPRING.damping * a.v) * h;
+        a.x += a.v * h;
+      }
+      if (Math.abs(a.target - a.x) < 5e-4 && Math.abs(a.v) < 5e-4) {
+        a.x = a.target;
+        a.v = 0;
+      } else moving = true;
+    }
+    const t = a.x ? translateAlong(P, a.move.map((m) => m * a.x)) : "";
+    for (const el of a.els) t ? el.setAttribute("transform", t) : el.removeAttribute("transform");
+  }
+  return moving;
+}
+const apartShare = () => Math.max(...ASM.map((a) => Math.min(1, Math.abs(a.x))));
 const specEls = Object.fromEntries([...document.querySelectorAll("[data-spec]")].map((el) => [el.dataset.spec, el]));
 
 const fmt = (v, d = 1) => v.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -114,11 +166,12 @@ function draw() {
       setSolid(`lobe-${cyl.n}-${xv}`, DYN.lobe(xv, nose));
     });
     const burn = M.combustion(phi);
-    cyl.heat = burn.calor;
-    cyl.front = burn.frente;
+    const on = 1 - M.smooth(0, 0.25, apartShare());
+    cyl.heat = burn.calor * on;
+    cyl.front = burn.frente * on;
     cyl.burnt = burn.quemado;
-    cyl.spray = motor === "2.0" ? spray(phi) : 0;
-    cyl.mist = mist(phi);
+    cyl.spray = (motor === "2.0" ? spray(phi) : 0) * on;
+    cyl.mist = mist(phi) * on;
     if (cyl.gas) {
       const z0 = crown;
       const z1 = D.deck + D.roof;
@@ -134,7 +187,9 @@ function draw() {
     vvt.setAttribute("transform", translateAlong(P, [(1 - vvtState.x) * 10, 0, 0]));
   }
   const m = D.motores[motor];
-  const text = `${m.clave} · cigüeñal ${String(Math.round(theta)).padStart(3, " ")}° · cil. ${firing ? firing.n : "–"} en expansión`;
+  const busyParts = ASM.some((a) => a.pending || a.x !== a.target);
+  const state = busyParts ? (apart ? "desmontando" : "montando") : apart ? "desmontado · 4 conjuntos" : `cil. ${firing ? firing.n : "–"} en expansión`;
+  const text = `${m.clave} · cigüeñal ${String(Math.round(theta)).padStart(3, "\u2007")}° · ${state}`;
   if (readout && readout.textContent !== text) readout.textContent = text;
   drawGas();
 }
@@ -317,8 +372,11 @@ function tick(now) {
   glClock += dt;
   if (touring) {
     tourClock += dt;
-    const want = Math.floor(tourClock / 12) % 2 === 0 ? "2.0" : "1.8";
+    const t = tourClock % 32;
+    const want = t < 12 ? "2.0" : "1.8";
     if (want !== motor) setMotor(want, { announce: false });
+    const wantApart = t >= 25 && t < 30.5;
+    if (wantApart !== apart) setApart(wantApart);
   }
   if (scrub !== null) {
     const diff = scrub - ciclo;
@@ -329,7 +387,8 @@ function tick(now) {
   }
   ciclo = ((ciclo % 720) + 720) % 720;
   if (scrub !== null) scrub = ciclo + (((scrub - ciclo + 1080) % 720) - 360);
-  const moving = settle(crank, M.manivela(motor), dt, 0.45, calm) | settle(vvtState, motor === "2.0" ? 1 : 0, dt, 0.35, calm) | settle(di, motor === "2.0" ? 1 : 0, dt, 0.4, calm);
+  const parts = stepAssemblies(dt, calm);
+  const moving = parts | settle(crank, M.manivela(motor), dt, 0.45, calm) | settle(vvtState, motor === "2.0" ? 1 : 0, dt, 0.35, calm) | settle(di, motor === "2.0" ? 1 : 0, dt, 0.4, calm);
   draw();
   const busy = running || moving || (scrub !== null && Math.abs(scrub - ciclo) > 0.05);
   frame = visible && busy ? requestAnimationFrame(tick) : 0;
@@ -357,6 +416,10 @@ new IntersectionObserver((entries) => {
 }, { rootMargin: "120px 0px" }).observe(stage);
 
 // ---------- entrada ----------
+apartButton?.addEventListener("click", () => {
+  holdTour();
+  setApart(!apart);
+});
 buttons.forEach((b) => b.addEventListener("click", () => {
   holdTour();
   setMotor(b.dataset.motor);
@@ -384,7 +447,10 @@ stage.addEventListener("pointerup", release);
 stage.addEventListener("pointercancel", release);
 stage.addEventListener("keydown", (event) => {
   const step = event.shiftKey ? 90 : 10;
-  if (event.key === "1" || event.key === "2") {
+  if (event.key === "d" || event.key === "D") {
+    holdTour();
+    setApart(!apart);
+  } else if (event.key === "1" || event.key === "2") {
     holdTour();
     setMotor(event.key === "1" ? "1.8" : "2.0");
   } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
